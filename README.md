@@ -123,7 +123,7 @@ The app uses Supabase for three things:
 | `tasks`               | User-owned routine categories such as oral care, skin care, haircare, shower, etc. Includes color, time of day, and sort order. |
 | `task_variants`       | Variants for a task. Stores symbol, label, steps as JSONB, and sort order.                                                      |
 | `task_schedule`       | Maps each task to a variant for each recurring `schedule_slot`.                                                                 |
-| `completions`         | Actual completion state per user/task/date, including completed steps, `done`, `skipped`, and `completed_at`.                   |
+| `completions`         | Actual completion state per user/task/date, including completed/skipped steps, `done`, `skipped`, and `completed_at`.           |
 | `journal_folders`     | User-owned journal folders.                                                                                                     |
 | `journal_notes`       | Entry-level metadata: title, folder, tags, entry date/time, and legacy content fields.                                          |
 | `journal_note_pages`  | Entry sections with title, heading, HTML content, plain-text content, entry date/time, and sort order.                          |
@@ -150,7 +150,7 @@ Migrations live in `supabase/migrations` and create:
 - Journal entry sections, section dates/times, headings, and search index updates.
 - Weekly goals table, RLS policy, index, and updated-at trigger.
 - LifeOS naming updates for routine and schedule fields.
-- A `skipped` flag on completions so intentional skips are neutral in score, stats, and streaks.
+- A `skipped` flag plus per-step `skipped_steps` on completions so intentional skips are neutral in score, stats, and streaks.
 
 `src/integrations/supabase/types.ts` is the generated TypeScript database type file used by the data helpers.
 
@@ -167,7 +167,7 @@ Examples:
 - Home view combines habit completions, today's journal activity, and today's goals into the daily LifeOS score.
 - Today view fetches routine rows plus the user's profile, computes the current schedule slot, then loads completions for the selected date.
 - Checking a task step optimistically updates local state and upserts into `completions`.
-- Completing, clearing, or skipping a whole habit uses the same optimistic completion upsert path.
+- Completing, clearing, or skipping habit sub-steps uses the same optimistic completion upsert path.
 - Manage view edits `tasks`, `task_variants`, and `task_schedule`.
 - Journal uploads files to Supabase Storage and stores file metadata in `journal_attachments`.
 - Goals autosave with a debounce into `weekly_goals`.

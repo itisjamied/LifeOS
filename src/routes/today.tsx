@@ -147,11 +147,13 @@ function TodayPage() {
   async function saveCompletionState({
     taskId,
     completedSteps,
+    skippedSteps,
     done,
     skipped,
   }: {
     taskId: string;
     completedSteps: string[];
+    skippedSteps: string[];
     done: boolean;
     skipped: boolean;
   }) {
@@ -179,6 +181,7 @@ function TodayPage() {
         task_id: taskId,
         date: viewDateStr,
         completed_steps: completedSteps,
+        skipped_steps: skippedSteps,
         done,
         skipped,
         completed_at: done ? new Date().toISOString() : null,
@@ -191,6 +194,7 @@ function TodayPage() {
       task_id: taskId,
       date: viewDateStr,
       completed_steps: completedSteps,
+      skipped_steps: skippedSteps,
       done,
       skipped,
       completed_at: done ? new Date().toISOString() : null,
@@ -202,8 +206,14 @@ function TodayPage() {
       .select()
       .single();
     if (error) {
-      if (isMissingSkippedColumnError(error) && !skipped) {
-        const { skipped: _skipped, ...fallbackPayload } = payload;
+      if (isMissingColumnError(error, "skipped_steps")) {
+        if (skippedSteps.length > 0 && !skipped) {
+          restorePreviousCompletion();
+          toast.error("Apply the latest Supabase migration before skipping individual steps");
+          return false;
+        }
+
+        const { skipped_steps: _skippedSteps, ...fallbackPayload } = payload;
         const { data: fallbackData, error: fallbackError } = await supabase
           .from("completions")
           .upsert(fallbackPayload, { onConflict: "user_id,task_id,date" })
@@ -213,7 +223,53 @@ function TodayPage() {
         if (!fallbackError && fallbackData) {
           setCompletions((prev) =>
             prev.map((c) =>
-              c.task_id === taskId ? ({ ...fallbackData, skipped: false } as CompletionRow) : c,
+              c.task_id === taskId ? ({ ...fallbackData, skipped_steps: [] } as CompletionRow) : c,
+            ),
+          );
+          return true;
+        }
+
+        if (fallbackError && isMissingSkippedColumnError(fallbackError) && !skipped) {
+          const { skipped: _skipped, ...legacyPayload } = fallbackPayload;
+          const { data: legacyData, error: legacyError } = await supabase
+            .from("completions")
+            .upsert(legacyPayload, { onConflict: "user_id,task_id,date" })
+            .select()
+            .single();
+
+          if (!legacyError && legacyData) {
+            setCompletions((prev) =>
+              prev.map((c) =>
+                c.task_id === taskId
+                  ? ({ ...legacyData, skipped: false, skipped_steps: [] } as CompletionRow)
+                  : c,
+              ),
+            );
+            return true;
+          }
+        }
+      }
+
+      if (isMissingSkippedColumnError(error) && !skipped) {
+        if (skippedSteps.length > 0) {
+          restorePreviousCompletion();
+          toast.error("Apply the latest Supabase migration before skipping individual steps");
+          return false;
+        }
+
+        const { skipped: _skipped, skipped_steps: _skippedSteps, ...fallbackPayload } = payload;
+        const { data: fallbackData, error: fallbackError } = await supabase
+          .from("completions")
+          .upsert(fallbackPayload, { onConflict: "user_id,task_id,date" })
+          .select()
+          .single();
+
+        if (!fallbackError && fallbackData) {
+          setCompletions((prev) =>
+            prev.map((c) =>
+              c.task_id === taskId
+                ? ({ ...fallbackData, skipped: false, skipped_steps: [] } as CompletionRow)
+                : c,
             ),
           );
           return true;
@@ -222,7 +278,7 @@ function TodayPage() {
 
       restorePreviousCompletion();
       if (isMissingSkippedColumnError(error) && skipped) {
-        toast.error("Apply the latest Supabase migration before using Skip today");
+        toast.error("Apply the latest Supabase migration before marking a habit skipped");
         return false;
       }
 
@@ -236,10 +292,15 @@ function TodayPage() {
 
   async function toggleStep(taskId: string, step: string, allSteps: string[]) {
     const existing = completions.find((c) => c.task_id === taskId);
-    const current = existing?.skipped ? [] : ((existing?.completed_steps as string[] | null) ?? []);
-    const next = current.includes(step) ? current.filter((s) => s !== step) : [...current, step];
-    const done = allSteps.length > 0 && next.length >= allSteps.length;
-    await saveCompletionState({ taskId, completedSteps: next, done, skipped: false });
+    const current = completionStepState(existing, allSteps);
+    const completedSteps = current.completedSteps.includes(step)
+      ? current.completedSteps.filter((s) => s !== step)
+      : [...current.completedSteps, step];
+    const skippedSteps = current.skippedSteps.filter((s) => s !== step);
+    await saveCompletionState({
+      taskId,
+      ...rollupCompletionState(completedSteps, skippedSteps, allSteps),
+    });
   }
 
   async function toggleTaskDone(taskId: string, allSteps: string[], done: boolean) {
@@ -251,6 +312,7 @@ function TodayPage() {
       const saved = await saveCompletionState({
         taskId,
         completedSteps: done ? allSteps : [],
+        skippedSteps: [],
         done,
         skipped: false,
       });
@@ -266,24 +328,18 @@ function TodayPage() {
     }
   }
 
-  async function toggleSkipTask(taskId: string) {
-    const skipped = !completions.find((c) => c.task_id === taskId)?.skipped;
-    const lockKey = `${taskId}:${viewDateStr}:${skipped ? "skip" : "unskip"}`;
-    if (actionLockRef.current.has(lockKey)) return;
-    actionLockRef.current.add(lockKey);
+  async function toggleSkipStep(taskId: string, step: string, allSteps: string[]) {
+    const existing = completions.find((c) => c.task_id === taskId);
+    const current = completionStepState(existing, allSteps);
+    const completedSteps = current.completedSteps.filter((s) => s !== step);
+    const skippedSteps = current.skippedSteps.includes(step)
+      ? current.skippedSteps.filter((s) => s !== step)
+      : [...current.skippedSteps, step];
 
-    try {
-      const saved = await saveCompletionState({ taskId, completedSteps: [], done: false, skipped });
-      if (saved) {
-        toast.success(skipped ? "Skipped for today" : "Back on today's list", {
-          id: `habit-${taskId}-${viewDateStr}`,
-        });
-      }
-    } finally {
-      window.setTimeout(() => {
-        actionLockRef.current.delete(lockKey);
-      }, 500);
-    }
+    await saveCompletionState({
+      taskId,
+      ...rollupCompletionState(completedSteps, skippedSteps, allSteps),
+    });
   }
 
   if (loading || busy) {
@@ -369,7 +425,7 @@ function TodayPage() {
               setOpenTask={setOpenTask}
               onToggle={toggleStep}
               onToggleTaskDone={toggleTaskDone}
-              onSkipTask={toggleSkipTask}
+              onSkipStep={toggleSkipStep}
               onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
               disabled={isFuture}
             />
@@ -383,7 +439,7 @@ function TodayPage() {
               setOpenTask={setOpenTask}
               onToggle={toggleStep}
               onToggleTaskDone={toggleTaskDone}
-              onSkipTask={toggleSkipTask}
+              onSkipStep={toggleSkipStep}
               onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
               disabled={isFuture}
             />
@@ -397,7 +453,7 @@ function TodayPage() {
               setOpenTask={setOpenTask}
               onToggle={toggleStep}
               onToggleTaskDone={toggleTaskDone}
-              onSkipTask={toggleSkipTask}
+              onSkipStep={toggleSkipStep}
               onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
               disabled={isFuture}
             />
@@ -411,7 +467,7 @@ function TodayPage() {
               setOpenTask={setOpenTask}
               onToggle={toggleStep}
               onToggleTaskDone={toggleTaskDone}
-              onSkipTask={toggleSkipTask}
+              onSkipStep={toggleSkipStep}
               onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
               disabled={isFuture}
             />
@@ -554,6 +610,49 @@ function countUnfinished(tasks: TodayTask[]) {
   return tasks.filter((t) => !t.completion?.done && !t.completion?.skipped).length;
 }
 
+function completionStepState(completion: CompletionRow | undefined, allSteps: string[]) {
+  const completedSteps = cleanStepList(completion?.completed_steps, allSteps);
+  const skippedSteps = completion?.skipped
+    ? allSteps.filter((step) => !completedSteps.includes(step))
+    : cleanStepList(completion?.skipped_steps, allSteps).filter(
+        (step) => !completedSteps.includes(step),
+      );
+
+  return { completedSteps, skippedSteps };
+}
+
+function rollupCompletionState(
+  completedSteps: string[],
+  skippedSteps: string[],
+  allSteps: string[],
+) {
+  const cleanedCompleted = cleanStepList(completedSteps, allSteps);
+  const cleanedSkipped = cleanStepList(skippedSteps, allSteps).filter(
+    (step) => !cleanedCompleted.includes(step),
+  );
+  const handledCount = new Set([...cleanedCompleted, ...cleanedSkipped]).size;
+  const skipped =
+    allSteps.length > 0 &&
+    cleanedSkipped.length === allSteps.length &&
+    cleanedCompleted.length === 0;
+  const done = allSteps.length > 0 && !skipped && handledCount === allSteps.length;
+
+  return {
+    completedSteps: cleanedCompleted,
+    skippedSteps: cleanedSkipped,
+    done,
+    skipped,
+  };
+}
+
+function cleanStepList(value: unknown, allSteps: string[]) {
+  if (!Array.isArray(value)) return [];
+  const allowed = new Set(allSteps);
+  return value.filter((step, index, list): step is string => {
+    return typeof step === "string" && allowed.has(step) && list.indexOf(step) === index;
+  });
+}
+
 function timeFilterLabel(filter: TimeFilter) {
   switch (filter) {
     case "am":
@@ -576,11 +675,23 @@ function isMissingSkippedColumnError(error: {
   hint?: string;
   code?: string;
 }) {
+  return isMissingColumnError(error, "skipped");
+}
+
+function isMissingColumnError(
+  error: {
+    message?: string;
+    details?: string;
+    hint?: string;
+    code?: string;
+  },
+  column: string,
+) {
   const text = [error.message, error.details, error.hint, error.code]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-  return text.includes("skipped") && (text.includes("column") || text.includes("schema cache"));
+  return text.includes(column) && (text.includes("column") || text.includes("schema cache"));
 }
 
 function Section({
@@ -591,7 +702,7 @@ function Section({
   setOpenTask,
   onToggle,
   onToggleTaskDone,
-  onSkipTask,
+  onSkipStep,
   onOpenDetails,
   disabled,
 }: {
@@ -602,7 +713,7 @@ function Section({
   setOpenTask: (id: string | null) => void;
   onToggle: (taskId: string, step: string, all: string[]) => void;
   onToggleTaskDone: (taskId: string, allSteps: string[], done: boolean) => void;
-  onSkipTask: (taskId: string) => void;
+  onSkipStep: (taskId: string, step: string, allSteps: string[]) => void;
   onOpenDetails: (taskId: string) => void;
   disabled?: boolean;
 }) {
@@ -652,23 +763,30 @@ function Section({
       <ul className="space-y-2">
         {tasks.map(({ task, variant, completion }) => {
           const steps = (variant.steps as string[]) ?? [];
-          const done = (completion?.completed_steps as string[] | null) ?? [];
+          const { completedSteps: done, skippedSteps } = completionStepState(completion, steps);
           const isDone = !!completion?.done;
           const isSkipped = !!completion?.skipped;
           const isOpen = openTask === task.id;
           const fillColor = colorValue(task.color);
+          const handledCount = isSkipped
+            ? steps.length
+            : Math.min(steps.length, done.length + skippedSteps.length);
           const ratio = isSkipped
-            ? 0
+            ? 1
             : steps.length === 0
               ? isDone
                 ? 1
                 : 0
-              : done.length / steps.length;
+              : isDone
+                ? 1
+                : handledCount / steps.length;
           const fillWidth = Math.min(100, Math.max(0, Math.round(ratio * 100)));
           const statusLabel = isSkipped
             ? "Skipped"
             : steps.length
-              ? `${done.length} / ${steps.length}`
+              ? skippedSteps.length > 0
+                ? `${done.length} / ${steps.length}, ${skippedSteps.length} skipped`
+                : `${done.length} / ${steps.length}`
               : variant.label;
           return (
             <li
@@ -753,33 +871,62 @@ function Section({
                   <ul>
                     {steps.map((step) => {
                       const checked = done.includes(step);
+                      const skipped = skippedSteps.includes(step);
                       return (
                         <li key={step}>
-                          <button
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => onToggle(task.id, step, steps)}
-                            className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-colors hover:bg-muted/60 disabled:opacity-50"
+                          <div
+                            className={`flex items-center gap-1 rounded-2xl transition-colors hover:bg-muted/60 ${
+                              skipped ? "bg-muted/40" : ""
+                            }`}
                           >
-                            <span
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-all ${
-                                checked
-                                  ? "scale-110 border-primary bg-primary text-primary-foreground"
-                                  : "border-border bg-card"
-                              }`}
+                            <button
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => onToggle(task.id, step, steps)}
+                              className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-2.5 text-left disabled:opacity-50"
+                              aria-label={checked ? `Mark ${step} incomplete` : `Complete ${step}`}
+                              title={checked ? "Mark incomplete" : "Complete step"}
                             >
-                              {checked && (
-                                <Check className="h-3.5 w-3.5 animate-check" strokeWidth={3} />
-                              )}
-                            </span>
-                            <span
-                              className={`text-sm transition-colors ${
-                                checked ? "text-muted-foreground line-through" : "text-foreground"
+                              <span
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-all ${
+                                  checked
+                                    ? "scale-110 border-primary bg-primary text-primary-foreground"
+                                    : skipped
+                                      ? "border-muted-foreground/45 bg-muted text-muted-foreground"
+                                      : "border-border bg-card"
+                                }`}
+                              >
+                                {checked ? (
+                                  <Check className="h-3.5 w-3.5 animate-check" strokeWidth={3} />
+                                ) : skipped ? (
+                                  <Ban className="h-3 w-3" />
+                                ) : null}
+                              </span>
+                              <span
+                                className={`min-w-0 text-sm transition-colors ${
+                                  checked || skipped
+                                    ? "text-muted-foreground line-through"
+                                    : "text-foreground"
+                                }`}
+                              >
+                                {step}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => onSkipStep(task.id, step, steps)}
+                              className={`mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
+                                skipped
+                                  ? "bg-muted text-foreground ring-1 ring-border"
+                                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
                               }`}
+                              aria-label={skipped ? `Undo skip for ${step}` : `Skip ${step}`}
+                              title={skipped ? "Undo skip" : "Skip step"}
                             >
-                              {step}
-                            </span>
-                          </button>
+                              <Ban className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </li>
                       );
                     })}
@@ -793,19 +940,7 @@ function Section({
                     )}
                   </ul>
                   {!disabled && (
-                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/70 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => onSkipTask(task.id)}
-                        className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors ${
-                          isSkipped
-                            ? "bg-primary/10 text-primary"
-                            : "bg-muted text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        <Ban className="h-3.5 w-3.5" />
-                        {isSkipped ? "Undo skip" : "Skip today"}
-                      </button>
+                    <div className="mt-2 flex items-center justify-end gap-2 border-t border-border/70 pt-2">
                       <button
                         type="button"
                         onClick={() => onOpenDetails(task.id)}

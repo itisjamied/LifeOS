@@ -16,6 +16,7 @@ export type Database = {
           done: boolean;
           id: string;
           skipped: boolean;
+          skipped_steps: Json;
           task_id: string;
           user_id: string;
         };
@@ -26,6 +27,7 @@ export type Database = {
           done?: boolean;
           id?: string;
           skipped?: boolean;
+          skipped_steps?: Json;
           task_id: string;
           user_id: string;
         };
@@ -36,6 +38,7 @@ export type Database = {
           done?: boolean;
           id?: string;
           skipped?: boolean;
+          skipped_steps?: Json;
           task_id?: string;
           user_id?: string;
         };
