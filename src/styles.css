@@ -451,6 +451,233 @@
   background: var(--foreground);
   opacity: 0.85;
 }
+.calendar-photo-toggle[aria-checked="true"] {
+  border-color: var(--ring);
+  background: var(--accent);
+}
+.calendar-photo-switch {
+  display: flex;
+  align-items: center;
+  width: 28px;
+  height: 17px;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--muted-foreground);
+}
+.calendar-photo-switch > span {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--card);
+  transition: transform 0.15s;
+}
+.calendar-photo-toggle[aria-checked="true"] .calendar-photo-switch {
+  background: var(--foreground);
+}
+.calendar-photo-toggle[aria-checked="true"] .calendar-photo-switch > span {
+  transform: translateX(11px);
+}
+.daily-photo-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 24px 1rem;
+}
+.daily-photo-intro h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.daily-photo-intro p {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.daily-photo-count {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.daily-photo-weekdays,
+.daily-photo-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.daily-photo-weekdays {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--secondary);
+  box-shadow: 0 1px 0 var(--border);
+}
+.daily-photo-weekdays > span {
+  padding: 0.85rem 0.1rem;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.daily-photo-week {
+  gap: 1px;
+  border-bottom: 1px solid var(--border);
+  background: var(--border);
+  scroll-margin-top: 60px;
+}
+.daily-photo-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: clamp(72px, 13vw, 160px);
+  overflow: hidden;
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+.daily-photo-tile:hover {
+  background: var(--accent);
+}
+.daily-photo-tile[data-today="true"] {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+.daily-photo-tile:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+.daily-photo-plus {
+  width: clamp(20px, 3vw, 30px);
+  height: clamp(20px, 3vw, 30px);
+  opacity: 0.5;
+}
+.daily-photo-date {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 2px 4px;
+  border-radius: 0.3rem;
+  font-size: clamp(9px, 1vw, 11px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.daily-photo-tile[data-filled="true"] .daily-photo-date,
+.daily-photo-edit {
+  background: #0009;
+  color: white;
+}
+.daily-photo-tile[data-today="true"] .daily-photo-date {
+  background: var(--foreground);
+  color: var(--background);
+}
+.daily-photo-edit {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 4px;
+  border-radius: 50%;
+}
+.daily-photo-outside {
+  background: var(--muted);
+}
+.daily-photo-tile > .daily-photo-image {
+  position: absolute;
+  inset: 0;
+}
+.daily-photo-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.daily-photo-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.daily-photo-image[data-contain="true"] img {
+  object-fit: contain;
+}
+.daily-photo-image-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+}
+.daily-photo-wide-scroll {
+  overflow-x: auto;
+}
+.daily-photo-wide {
+  min-width: 1500px;
+}
+.daily-photo-month {
+  display: grid;
+  grid-template-columns: 28px repeat(31, minmax(0, 1fr));
+  gap: 1px;
+  border-bottom: 1px solid var(--border);
+  background: var(--border);
+}
+.daily-photo-month > h3 {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.daily-photo-month .daily-photo-tile {
+  height: 80px;
+}
+.daily-photo-single {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.daily-photo-single .daily-photo-tile {
+  height: clamp(320px, 65dvh, 680px);
+}
+.daily-photo-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(220px, 45dvh, 480px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--muted);
+}
+.daily-photo-preview > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.daily-photo-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+.daily-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.daily-photo-actions .calendar-button {
+  min-height: 44px;
+  cursor: pointer;
+}
+.daily-photo-actions label:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 .calendar-button:disabled,
 .calendar-note-save:disabled {
   opacity: 0.45;
@@ -1622,6 +1849,15 @@
     padding: 0.35rem 0.2rem;
     font-size: 0.72rem;
   }
+  .calendar-photo-toggle {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 40px;
+  }
+  .daily-photo-intro {
+    margin-inline: 12px;
+  }
   .calendar-horizontal-label {
     display: none;
   }
@@ -1660,7 +1896,7 @@
     width: 100%;
   }
   .calendar-year-without-notes th {
-    padding: 0.75rem 0.15rem;
+    padding: 0.375rem 0.1rem;
     font-size: 0.6rem;
     letter-spacing: 0.02em;
     text-align: center;
@@ -1669,15 +1905,15 @@
     scroll-margin-top: 44px;
   }
   .calendar-year-without-notes th:last-child {
-    padding-left: 0.15rem;
+    padding-left: 0.1rem;
   }
   .calendar-year-without-notes .calendar-strip {
-    min-height: 165px;
+    min-height: 128px;
   }
   .calendar-year-without-notes .calendar-date {
     min-width: 0;
     overflow: hidden;
-    padding: 0.5rem 0.15rem;
+    padding: 0.2rem 1px;
     font-size: 0.58rem;
   }
   .calendar-year-without-notes .calendar-entry {
@@ -1688,7 +1924,7 @@
     min-width: 0;
   }
   .calendar-weekday-label {
-    padding: 0.75rem 0.1rem;
+    padding: 0.375rem 0.1rem;
     font-size: 0.6rem;
     overflow: hidden;
   }
@@ -1713,6 +1949,82 @@
   }
   .calendar-add-day-label,
   .calendar-day-notes-link {
+    display: none;
+  }
+  .calendar-page .calendar-strip {
+    --calendar-entry-row-height: 32px;
+    padding-bottom: 4px;
+  }
+  .calendar-page .calendar-date {
+    min-height: 32px;
+    padding-block: 3px;
+  }
+  .calendar-page .calendar-date[data-today="true"] span:first-child {
+    padding: 1px 3px;
+  }
+  .calendar-page .calendar-event-lanes {
+    row-gap: 2px;
+    padding-top: 1px;
+  }
+  .calendar-page .calendar-entry {
+    margin-inline: 0.5px;
+    padding: 1px;
+    border-left-width: 2px;
+    border-radius: 3px;
+    font-size: 10px;
+    line-height: 13px;
+  }
+  .calendar-page .calendar-entry-open,
+  .calendar-page .calendar-entry-with-poster {
+    gap: 2px;
+  }
+  .calendar-page .calendar-entry-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    flex-shrink: 0;
+  }
+  .calendar-page .calendar-entry-poster-frame {
+    border-radius: 2px;
+  }
+  .calendar-day-view {
+    padding: 12px 6px;
+  }
+  .calendar-agenda-entry {
+    padding: 8px;
+    gap: 0.5rem;
+    border-left-width: 2px;
+    border-radius: 0.65rem;
+  }
+  .calendar-agenda-open {
+    gap: 0.5rem;
+  }
+  .calendar-agenda-open > span:first-child {
+    width: 44px;
+  }
+  .calendar-agenda-posters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .calendar-agenda-poster {
+    width: 100%;
+    height: 200px;
+    border-radius: 4px;
+  }
+  .daily-photo-weekdays > span {
+    padding-block: 0.4rem;
+  }
+  .daily-photo-date {
+    top: 2px;
+    left: 2px;
+    padding: 1px 2px;
+    border-radius: 2px;
+  }
+  .daily-photo-edit {
     display: none;
   }
 }

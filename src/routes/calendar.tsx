@@ -1,7 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { addDays, addWeeks, addYears, endOfYear, format, parseISO, startOfYear } from "date-fns";
-import { ChevronLeft, ChevronRight, Download, NotebookPen, Plus, Search, X } from "lucide-react";
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  NotebookPen,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
 import { useCalendarVisibleDate } from "@/lib/use-calendar-visible-date";
@@ -13,6 +22,10 @@ import { CalendarNotesDrawer } from "@/components/calendar/calendar-notes-drawer
 import { CalendarColorPicker } from "@/components/calendar/calendar-color-picker";
 import { DayView, HorizontalView, WeekView, YearView } from "@/components/calendar/calendar-views";
 import { EventEditor } from "@/components/calendar/event-editor";
+import { PhotoCalendar } from "@/components/calendar/photo-calendar";
+import { DailyPhotoDialog } from "@/components/calendar/daily-photo-dialog";
+import { dailyPhotoError, fetchDailyPhotos } from "@/lib/daily-photo-data";
+import type { DailyPhoto } from "@/lib/daily-photo-model";
 import { importCalendarImages, removeUnusedCalendarImages } from "@/lib/calendar-images";
 import {
   calendarError,
@@ -90,6 +103,12 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [view, setView] = useState<CalendarView>("year");
+  const [photoMode, setPhotoMode] = useState(false);
+  const [photos, setPhotos] = useState<DailyPhoto[]>([]);
+  const [photosLoading, setPhotosLoading] = useState(true);
+  const [photoError, setPhotoError] = useState("");
+  const [photoReload, setPhotoReload] = useState(0);
+  const [photoDate, setPhotoDate] = useState<string | null>(null);
   const [date, setDate] = useState(() => new Date(2027, 0, 1));
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
@@ -148,8 +167,8 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   const overview = view === "year" || view === "horizontal";
   const visibleDate = useCalendarVisibleDate({
     root: calendarBoard,
-    enabled: isMobile && overview && !busy && !error,
-    contextKey: `${view}:${year}`,
+    enabled: isMobile && overview && (photoMode ? !photosLoading && !photoError : !busy && !error),
+    contextKey: `${view}:${year}:${photoMode}`,
     notesOpen,
   });
   const notesDate = visibleDate ? parseISO(visibleDate) : date;
@@ -161,6 +180,27 @@ function CalendarWorkspace({ userId }: { userId: string }) {
       : view === "week"
         ? iso(addDays(monday(date), 6))
         : iso(endOfYear(date));
+  useEffect(() => {
+    if (!photoMode) return;
+    let cancelled = false;
+    setPhotosLoading(true);
+    setPhotoError("");
+    void fetchDailyPhotos(userId, from, to)
+      .then((photos) => {
+        if (!cancelled) setPhotos(photos);
+      })
+      .catch((error) => {
+        if (!cancelled) setPhotoError(dailyPhotoError(error));
+      })
+      .finally(() => {
+        if (!cancelled) setPhotosLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [photoMode, userId, from, to, photoReload]);
+  const boardBusy = photoMode ? photosLoading : busy;
+  const boardError = photoMode ? photoError : error;
   const filtered = useMemo(
     () =>
       data.events.filter(
@@ -335,7 +375,9 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   return (
     <div
       className="calendar-page pt-8 animate-fade-up"
-      data-mobile-notes-open={isMobile && notesOpen && !editor && !manage && !pendingImport}
+      data-mobile-notes-open={
+        isMobile && notesOpen && !editor && !manage && !pendingImport && !photoDate
+      }
     >
       <PageHeader title="Calendar" actions={<ThemeToggle />} className="calendar-header mb-4" />
       <div className="calendar-toolbar">
@@ -415,31 +457,48 @@ function CalendarWorkspace({ userId }: { userId: string }) {
         </div>
         <button
           type="button"
-          className="calendar-button calendar-primary calendar-new-entry"
-          aria-label="New entry"
-          title="New entry"
-          disabled={busy || !!error}
-          onClick={() => add()}
+          role="switch"
+          aria-checked={photoMode}
+          className="calendar-button calendar-photo-toggle"
+          onClick={() => setPhotoMode((enabled) => !enabled)}
         >
-          <Plus className="h-4 w-4" />
-          <span>New entry</span>
+          <Camera className="h-4 w-4" />
+          <span>Photo a day</span>
+          <span className="calendar-photo-switch" aria-hidden="true">
+            <span />
+          </span>
+        </button>
+        <button
+          type="button"
+          className="calendar-button calendar-primary calendar-new-entry"
+          aria-label={photoMode ? "Add a photo" : "New entry"}
+          title={photoMode ? "Add a photo" : "New entry"}
+          disabled={boardBusy || !!boardError}
+          onClick={() =>
+            photoMode ? setPhotoDate(iso(isMobile && overview ? notesDate : date)) : add()
+          }
+        >
+          {photoMode ? <Camera className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+          <span>{photoMode ? "Add photo" : "New entry"}</span>
         </button>
       </div>
       <div className="calendar-utilities">
-        <label className="calendar-search">
-          <Search className="h-4 w-4" />
-          <input
-            aria-label="Search calendar entries"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find an entry…"
-          />
-          {query && (
-            <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
-              <X className="h-3 w-3" />
-            </button>
-          )}
-        </label>
+        {!photoMode && (
+          <label className="calendar-search">
+            <Search className="h-4 w-4" />
+            <input
+              aria-label="Search calendar entries"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Find an entry…"
+            />
+            {query && (
+              <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </label>
+        )}
         <button
           type="button"
           className="calendar-button calendar-desktop-notes-toggle"
@@ -449,36 +508,38 @@ function CalendarWorkspace({ userId }: { userId: string }) {
         >
           <NotebookPen className="h-4 w-4" /> Notes
         </button>
-        <CalendarOptions
-          calendars={data.calendars}
-          hidden={hidden}
-          disabled={busy || !!error}
-          onToggle={(id, visible) =>
-            setHidden((current) => {
-              const next = new Set(current);
-              if (visible) next.delete(id);
-              else next.add(id);
-              return next;
-            })
-          }
-          onManage={() => setManage(true)}
-          onImport={() => fileInput.current?.click()}
-          reviewCount={reviewCount}
-          reviewOnly={reviewOnly}
-          onReviewToggle={() => setReviewOnly((value) => !value)}
-          year={year}
-          onJump={
-            view === "year"
-              ? (month) => {
-                  setDate(new Date(year, month, 1));
-                  setNoteScope("month");
-                  document
-                    .getElementById(`calendar-month-${month}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }
-              : undefined
-          }
-        />
+        {!photoMode && (
+          <CalendarOptions
+            calendars={data.calendars}
+            hidden={hidden}
+            disabled={busy || !!error}
+            onToggle={(id, visible) =>
+              setHidden((current) => {
+                const next = new Set(current);
+                if (visible) next.delete(id);
+                else next.add(id);
+                return next;
+              })
+            }
+            onManage={() => setManage(true)}
+            onImport={() => fileInput.current?.click()}
+            reviewCount={reviewCount}
+            reviewOnly={reviewOnly}
+            onReviewToggle={() => setReviewOnly((value) => !value)}
+            year={year}
+            onJump={
+              view === "year"
+                ? (month) => {
+                    setDate(new Date(year, month, 1));
+                    setNoteScope("month");
+                    document
+                      .getElementById(`calendar-month-${month}`)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                : undefined
+            }
+          />
+        )}
         <input
           ref={fileInput}
           type="file"
@@ -498,22 +559,24 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           }}
         />
       </div>
-      {busy ? (
-        <div className="surface p-12 text-center text-muted-foreground">Loading your calendar…</div>
-      ) : error ? (
+      {boardBusy ? (
+        <div className="surface p-12 text-center text-muted-foreground">
+          {photoMode ? "Loading your photos…" : "Loading your calendar…"}
+        </div>
+      ) : boardError ? (
         <div role="alert" className="surface p-6">
-          <p>{error}</p>
+          <p>{boardError}</p>
           <button
             type="button"
             className="calendar-button mt-4"
-            onClick={() => setReload((n) => n + 1)}
+            onClick={() => (photoMode ? setPhotoReload((n) => n + 1) : setReload((n) => n + 1))}
           >
             Retry
           </button>
         </div>
       ) : (
         <>
-          {!data.events.length && (
+          {!photoMode && !data.events.length && (
             <div className="mb-4 rounded-2xl border border-dashed border-border bg-card/60 p-4 text-sm">
               <p className="font-semibold">A home for your whole year.</p>
               <p className="mt-1 text-muted-foreground">
@@ -522,7 +585,7 @@ function CalendarWorkspace({ userId }: { userId: string }) {
               </p>
             </div>
           )}
-          {(query || reviewOnly) && (
+          {!photoMode && (query || reviewOnly) && (
             <p className="calendar-filter-status mb-3 text-xs text-muted-foreground">
               Showing {occurrences.length} occurrence{occurrences.length === 1 ? "" : "s"} in this
               view{reviewOnly ? " needing review" : ""}.
@@ -547,16 +610,22 @@ function CalendarWorkspace({ userId }: { userId: string }) {
             }
           >
             <div ref={calendarBoard} className="min-w-0">
-              {view === "year" && (
-                <YearView
-                  {...viewProps}
-                  monthNotes={(day) => renderNote("month", day)}
-                  showMonthNotes={!isMobile}
-                />
+              {photoMode ? (
+                <PhotoCalendar date={date} view={view} photos={photos} onPhoto={setPhotoDate} />
+              ) : (
+                <>
+                  {view === "year" && (
+                    <YearView
+                      {...viewProps}
+                      monthNotes={(day) => renderNote("month", day)}
+                      showMonthNotes={!isMobile}
+                    />
+                  )}
+                  {view === "horizontal" && <HorizontalView {...viewProps} />}
+                  {view === "week" && <WeekView {...viewProps} onAdd={add} />}
+                  {view === "day" && <DayView {...viewProps} onAdd={add} />}
+                </>
               )}
-              {view === "horizontal" && <HorizontalView {...viewProps} />}
-              {view === "week" && <WeekView {...viewProps} onAdd={add} />}
-              {view === "day" && <DayView {...viewProps} onAdd={add} />}
             </div>
             {notesOpen && !isMobile && (
               <aside id="calendar-desktop-notes" className="calendar-notes-panel surface p-4">
@@ -566,15 +635,31 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           </div>
         </>
       )}
-      {isMobile && !busy && !error && (
+      {isMobile && !boardBusy && !boardError && (
         <CalendarNotesDrawer
-          open={notesOpen && !editor && !manage && !pendingImport}
-          disabled={!!editor || manage || !!pendingImport}
+          open={notesOpen && !editor && !manage && !pendingImport && !photoDate}
+          disabled={!!editor || manage || !!pendingImport || !!photoDate}
           onToggle={() => setNotesOpen((value) => !value)}
           onClose={() => setNotesOpen(false)}
         >
           {notesContent}
         </CalendarNotesDrawer>
+      )}
+      {photoDate && (
+        <DailyPhotoDialog
+          key={photoDate}
+          date={photoDate}
+          photo={photos.find((photo) => photo.photo_date === photoDate)}
+          userId={userId}
+          onClose={() => setPhotoDate(null)}
+          onSaved={(photo) => {
+            if (active.current)
+              setPhotos((current) => [
+                ...current.filter((entry) => entry.photo_date !== photoDate),
+                ...(photo ? [photo] : []),
+              ]);
+          }}
+        />
       )}
       {editor && (
         <EventEditor

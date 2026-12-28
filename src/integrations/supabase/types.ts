@@ -1,4 +1,5 @@
 import type { CalendarCategory, CalendarEvent, CalendarNote } from "@/lib/calendar-model";
+import type { DailyPhoto } from "@/lib/daily-photo-model";
 
 type CalendarTable<Row extends { id: string }> = {
   Row: Row;
@@ -17,6 +18,7 @@ export type Database = {
   };
   public: {
     Tables: {
+      daily_photos: CalendarTable<DailyPhoto>;
       calendars: CalendarTable<CalendarCategory>;
       calendar_events: CalendarTable<CalendarEvent>;
       calendar_notes: CalendarTable<CalendarNote>;

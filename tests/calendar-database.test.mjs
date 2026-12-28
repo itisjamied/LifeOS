@@ -52,6 +52,12 @@ await db.exec(
   ),
 );
 await db.exec(
+  await fs.readFile(
+    new URL("../supabase/migrations/20261228140000_add_daily_photos.sql", import.meta.url),
+    "utf8",
+  ),
+);
+await db.exec(
   `GRANT USAGE ON SCHEMA storage TO authenticated; GRANT ALL ON ALL TABLES IN SCHEMA storage TO authenticated;`,
 );
 await db.exec(
@@ -537,4 +543,66 @@ test("matching schedule appearance updates exception weeks without copying their
     ]),
   );
   await db.exec(`RESET ROLE; SET ROLE authenticated; SET request.jwt.claim.sub = '${A}';`);
+});
+
+test("daily photos are private, date-scoped, and limited to one per owner per day", async () => {
+  const fileId = "66666666-6666-4666-8666-666666666666";
+  const path = `${A}/2028-02-29/${fileId}.jpg`;
+  const otherPath = `${B}/2028-02-29/${fileId}.jpg`;
+  assert.equal(
+    (await db.query("SELECT public FROM storage.buckets WHERE id='daily-photos'")).rows[0].public,
+    false,
+  );
+  await db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('daily-photos',$1)", [path]);
+  const insert = (owner, date, storagePath, size = 100, type = "image/jpeg") =>
+    db.query(
+      "INSERT INTO daily_photos(user_id,photo_date,storage_path,file_name,mime_type,file_size) VALUES($1,$2,$3,'memory.jpg',$4,$5) RETURNING *",
+      [owner, date, storagePath, type, size],
+    );
+  const photo = (await insert(A, "2028-02-29", path)).rows[0];
+  await assert.rejects(
+    insert(A, "2028-02-29", `${A}/2028-02-29/77777777-7777-4777-8777-777777777777.jpg`),
+  );
+  await assert.rejects(insert(A, "2028-03-01", path));
+  await assert.rejects(insert(A, "2028-03-01", `${A}/2028-03-01/${fileId}.jpg`, 10485761));
+  await assert.rejects(
+    insert(A, "2028-03-01", `${A}/2028-03-01/${fileId}.jpg`, 100, "image/svg+xml"),
+  );
+  await assert.rejects(insert(A, "2028-03-01", `${B}/2028-03-01/${fileId}.jpg`));
+  assert.equal(
+    (await db.query("DELETE FROM storage.objects WHERE name=$1 RETURNING id", [path])).rows.length,
+    0,
+  );
+  await asUser(B);
+  assert.equal(
+    (await db.query("SELECT * FROM daily_photos WHERE id=$1", [photo.id])).rows.length,
+    0,
+  );
+  assert.equal(
+    (await db.query("SELECT * FROM storage.objects WHERE name=$1", [path])).rows.length,
+    0,
+  );
+  assert.equal(
+    (
+      await db.query("UPDATE daily_photos SET caption='Other user' WHERE id=$1 RETURNING id", [
+        photo.id,
+      ])
+    ).rows.length,
+    0,
+  );
+  await assert.rejects(insert(A, "2028-02-29", path));
+  await assert.rejects(
+    db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('daily-photos',$1)", [path]),
+  );
+  await insert(B, "2028-02-29", otherPath);
+  await asUser(A);
+  assert.equal(
+    (await db.query("SELECT * FROM daily_photos WHERE photo_date='2028-02-29'")).rows.length,
+    1,
+  );
+  await db.query("DELETE FROM daily_photos WHERE id=$1", [photo.id]);
+  assert.equal(
+    (await db.query("DELETE FROM storage.objects WHERE name=$1 RETURNING id", [path])).rows.length,
+    1,
+  );
 });
