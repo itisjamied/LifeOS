@@ -1,0 +1,377 @@
+import { useMemo, type CSSProperties, type ReactNode } from "react";
+import {
+  addDays,
+  differenceInCalendarDays,
+  eachDayOfInterval,
+  endOfMonth,
+  endOfYear,
+  format,
+  isToday,
+  parseISO,
+  startOfYear,
+} from "date-fns";
+import { ArrowUpRight, MapPin, Plus, Repeat2 } from "lucide-react";
+import { CalendarPoster } from "./calendar-poster";
+import {
+  iso,
+  layoutSegments,
+  monday,
+  type CalendarCategory,
+  type Occurrence,
+} from "@/lib/calendar-model";
+
+type ViewProps = {
+  date: Date;
+  occurrences: Occurrence[];
+  calendars: CalendarCategory[];
+  selected: string;
+  onDate: (date: string) => void;
+  onEvent: (event: Occurrence) => void;
+};
+function eventStyle(event: Occurrence, calendars: CalendarCategory[]): CSSProperties {
+  const color =
+    event.color ?? calendars.find((c) => c.id === event.calendar_id)?.color ?? "#64748b";
+  const channels = [1, 3, 5]
+    .map((index) => parseInt(color.slice(index, index + 2), 16) / 255)
+    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  return {
+    "--entry-color": color,
+    "--entry-ink": luminance > 0.179 ? "#111827" : "#ffffff",
+  } as CSSProperties;
+}
+export function DateStrip({
+  dates,
+  occurrences,
+  calendars,
+  selected,
+  onDate,
+  onEvent,
+  year,
+  compact = false,
+  columns,
+}: Omit<ViewProps, "date"> & {
+  dates: string[];
+  year?: number;
+  compact?: boolean;
+  columns?: number;
+}) {
+  const segments = layoutSegments(occurrences, dates);
+  const laneCount = Math.max(2, ...segments.map((segment) => segment.lane + 1));
+  const laneHeights = Array.from({ length: laneCount }, (_, lane) =>
+    segments.some((segment) => segment.lane === lane && segment.event.images?.length)
+      ? "var(--calendar-poster-row-height)"
+      : "var(--calendar-entry-row-height)",
+  ).join(" ");
+  return (
+    <div
+      className={`calendar-strip ${compact ? "calendar-strip-compact" : ""}`}
+      style={{ "--days": columns ?? dates.length } as CSSProperties}
+    >
+      <div className="calendar-date-headers">
+        {dates.map((date) => {
+          const day = parseISO(date);
+          const disabled = year !== undefined && day.getFullYear() !== year;
+          return (
+            <button
+              type="button"
+              key={date}
+              disabled={disabled}
+              data-weekend={day.getDay() === 0 || day.getDay() === 6}
+              data-selected={selected === date}
+              data-today={isToday(day)}
+              className="calendar-date"
+              onClick={() => onDate(date)}
+              title={`Open ${format(day, "EEEE, MMMM d, yyyy")}`}
+              aria-label={`Open ${format(day, "EEEE, MMMM d, yyyy")}`}
+            >
+              <span>{format(day, compact ? "d" : "MMM d")}</span>
+              {compact && <span className="calendar-tiny-weekday">{format(day, "EEEEE")}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        className="calendar-event-lanes"
+        style={{
+          gridTemplateRows: laneHeights,
+        }}
+      >
+        {segments.map(({ event, start, end, lane }) => (
+          <button
+            type="button"
+            key={event.key}
+            className={`calendar-entry ${event.kind === "observance" ? "calendar-observance" : ""} ${event.images?.length ? "calendar-entry-with-poster" : ""}`}
+            data-review={event.needs_review}
+            style={{
+              ...eventStyle(event, calendars),
+              gridColumn: `${start + 1} / ${end + 2}`,
+              gridRow: lane + 1,
+            }}
+            onClick={() => onEvent(event)}
+            title={`${event.title}${event.needs_review ? " · Needs review" : ""}${event.start_time ? ` · ${event.start_time}` : ""}`}
+          >
+            {event.images?.[0] && (
+              <span className="calendar-entry-poster-frame">
+                <CalendarPoster image={event.images[0]} />
+              </span>
+            )}
+            <span className="calendar-entry-title">
+              {event.needs_review && <span aria-label="Needs review">⚑ </span>}
+              {event.occurrence_date < dates[0] && "‹ "}
+              {event.start_time && `${event.start_time} `}
+              {event.title}
+              {event.occurrence_end > dates.at(-1)! && " ›"}
+              {(event.images?.length ?? 0) > 1 && (
+                <span className="calendar-image-count"> +{event.images!.length - 1}</span>
+              )}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function YearView(props: ViewProps & { monthNotes: (date: Date) => ReactNode }) {
+  const year = props.date.getFullYear();
+  const first = monday(startOfYear(props.date));
+  const weeks = useMemo(
+    () =>
+      eachDayOfInterval({
+        start: monday(new Date(year, 0, 1)),
+        end: endOfYear(new Date(year, 0, 1)),
+      }).filter((_, index) => index % 7 === 0),
+    [year],
+  );
+  const noteRows = Array.from({ length: 12 }, (_, month) =>
+    Math.floor(differenceInCalendarDays(new Date(year, month, 1), first) / 7),
+  );
+  const byWeek = useMemo(
+    () =>
+      weeks.map((start) => {
+        const from = iso(start);
+        const to = iso(addDays(start, 6));
+        return props.occurrences.filter(
+          (event) => event.occurrence_date <= to && event.occurrence_end >= from,
+        );
+      }),
+    [props.occurrences, weeks],
+  );
+  return (
+    <div
+      className="calendar-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label="Continuous year calendar; scroll horizontally on small screens"
+    >
+      <table className="calendar-year-table">
+        <caption className="sr-only">
+          {year} continuous Monday to Sunday calendar with monthly notes
+        </caption>
+        <colgroup>
+          <col span={7} />
+          <col className="calendar-month-notes-column" />
+        </colgroup>
+        <thead>
+          <tr>
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+              <th key={d} scope="col">
+                {d}
+              </th>
+            ))}
+            <th scope="col">Monthly planning</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((start, index) => {
+            const month = noteRows.indexOf(index);
+            return (
+              <tr key={iso(start)} id={`calendar-week-${index}`}>
+                <td colSpan={7} className="calendar-week-cell">
+                  <DateStrip
+                    {...props}
+                    occurrences={byWeek[index]}
+                    dates={Array.from({ length: 7 }, (_, i) => iso(addDays(start, i)))}
+                    year={year}
+                  />
+                </td>
+                {month >= 0 && (
+                  <td
+                    rowSpan={(noteRows[month + 1] ?? weeks.length) - index}
+                    className="calendar-month-notes"
+                  >
+                    <div id={`calendar-month-${month}`}>
+                      {props.monthNotes(new Date(year, month, 1))}
+                    </div>
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function HorizontalView(props: ViewProps) {
+  const year = props.date.getFullYear();
+  return (
+    <div
+      className="calendar-scroll calendar-horizontal-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label="Horizontal year calendar, January through December"
+    >
+      <div className="calendar-horizontal">
+        {Array.from({ length: 12 }, (_, month) => {
+          const date = new Date(year, month, 1);
+          const dates = eachDayOfInterval({ start: date, end: endOfMonth(date) }).map(iso);
+          const events = props.occurrences.filter(
+            (e) => e.occurrence_date <= dates.at(-1)! && e.occurrence_end >= dates[0],
+          );
+          return (
+            <section key={month} className="calendar-horizontal-month">
+              <h2>{format(date, "MMMM")}</h2>
+              <DateStrip
+                {...props}
+                dates={dates}
+                occurrences={events}
+                year={year}
+                compact
+                columns={31}
+              />
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function WeekView(props: ViewProps & { onAdd: (date: string) => void }) {
+  const start = monday(props.date);
+  const dates = Array.from({ length: 7 }, (_, i) => iso(addDays(start, i)));
+  return (
+    <div className="calendar-scroll" tabIndex={0} role="region" aria-label="Weekly calendar">
+      <div className="calendar-week-view">
+        <div className="grid grid-cols-7">
+          {dates.map((date) => (
+            <div key={date} className="p-3 text-center text-xs font-semibold text-muted-foreground">
+              {format(parseISO(date), "EEEE")}
+            </div>
+          ))}
+        </div>
+        <DateStrip {...props} dates={dates} />
+        <div className="grid grid-cols-7 divide-x divide-border">
+          {dates.map((date) => (
+            <section key={date} className="min-h-52 p-2">
+              <button
+                type="button"
+                className="calendar-add-day"
+                onClick={() => props.onAdd(date)}
+                aria-label={`Add entry on ${date}`}
+              >
+                <Plus className="h-3 w-3" /> Add
+              </button>
+              <button
+                type="button"
+                className="mt-3 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => props.onDate(date)}
+              >
+                Day & notes <ArrowUpRight className="h-3 w-3" />
+              </button>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
+  const date = iso(props.date);
+  const events = props.occurrences
+    .filter((e) => e.occurrence_date <= date && e.occurrence_end >= date)
+    .sort(
+      (a, b) =>
+        (a.start_time ?? "").localeCompare(b.start_time ?? "") || a.title.localeCompare(b.title),
+    );
+  return (
+    <section className="surface p-5 sm:p-6">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+            {format(props.date, "EEEE")}
+          </p>
+          <h2 className="mt-1 text-2xl font-bold">{format(props.date, "MMMM d")}</h2>
+        </div>
+        <button type="button" className="calendar-button" onClick={() => props.onAdd(date)}>
+          <Plus className="h-4 w-4" /> Add entry
+        </button>
+      </div>
+      {!events.length && (
+        <div className="rounded-xl border border-dashed border-border py-12 text-center">
+          <p className="font-medium">Room for something good.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Nothing planned for this day.</p>
+        </div>
+      )}
+      <div className="space-y-3">
+        {events.map((event) => (
+          <button
+            type="button"
+            key={event.key}
+            onClick={() => props.onEvent(event)}
+            className="calendar-agenda-entry"
+            style={eventStyle(event, props.calendars)}
+          >
+            <span className="w-16 shrink-0 text-xs font-semibold">
+              {event.start_time ?? (event.kind === "observance" ? "Observe" : "All day")}
+              {event.end_time && (
+                <span className="mt-1 block text-muted-foreground">{event.end_time}</span>
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">
+                {event.title}{" "}
+                {event.needs_review && (
+                  <span className="text-xs text-amber-700 dark:text-amber-300">· Review</span>
+                )}
+              </span>
+              <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {props.calendars.find((c) => c.id === event.calendar_id)?.name}
+                {event.recurrence && <Repeat2 className="h-3 w-3" />}
+                {event.occurrence_date !== event.occurrence_end && (
+                  <span>
+                    {event.occurrence_date} – {event.occurrence_end}
+                  </span>
+                )}
+              </span>
+              {event.location && (
+                <span className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                  <MapPin className="h-3 w-3" />
+                  {event.location}
+                </span>
+              )}
+              {event.notes && (
+                <span className="mt-2 block whitespace-pre-wrap text-sm text-muted-foreground line-clamp-3">
+                  {event.notes}
+                </span>
+              )}
+              {!!event.images?.length && (
+                <span className="calendar-agenda-posters">
+                  {event.images.map((image) => (
+                    <span key={image.id} className="calendar-agenda-poster">
+                      <CalendarPoster image={image} />
+                    </span>
+                  ))}
+                </span>
+              )}
+            </span>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

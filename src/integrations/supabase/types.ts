@@ -1,3 +1,12 @@
+import type { CalendarCategory, CalendarEvent, CalendarNote } from "@/lib/calendar-model";
+
+type CalendarTable<Row extends { id: string }> = {
+  Row: Row;
+  Insert: Omit<Row, "id"> & { id?: string };
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
@@ -8,6 +17,9 @@ export type Database = {
   };
   public: {
     Tables: {
+      calendars: CalendarTable<CalendarCategory>;
+      calendar_events: CalendarTable<CalendarEvent>;
+      calendar_notes: CalendarTable<CalendarNote>;
       completions: {
         Row: {
           completed_at: string | null;
@@ -389,7 +401,11 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      import_calendar: { Args: { payload: Json }; Returns: Json };
+      save_calendar_occurrence: {
+        Args: { series_id: string; occurrence_date: string; replacement: Json };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

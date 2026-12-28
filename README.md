@@ -407,3 +407,37 @@ SUPABASE_PUBLISHABLE_KEY
 - `seedRoutineIfEmpty` exists in `src/lib/seed-routine.ts`, but it is not currently imported by any route. Treat it as available seed logic, not active signup behavior.
 - The app is private/auth-first: authenticated users get bottom navigation and app routes; unauthenticated users are sent to `/auth`.
 - `routeTree.gen.ts` is generated TanStack Router output. Do not hand-edit it.
+
+## Calendar
+
+`/calendar` adds a separate navigation tab with a continuous Monday–Sunday year and aligned monthly planning notes, a horizontal year with twelve month rows and 31 day columns, a week view, and a daily agenda. The horizontal year fits across the full desktop width, with contextual notes below. The continuous year has taller desktop rows and expands to accommodate posters; its monthly notes stay aligned beside the calendar. Narrow phones retain horizontal scrolling for readable day columns. It opens to 2027 and supports other years. Dates open a daily view; entries open an editor. Multi-day entries span adjacent day columns and wrap between weeks. Observances use a quieter date-label style.
+
+Calendars can be created, renamed, recolored, and filtered. Defaults include Work, Admin days, Holidays & observances, Maintenance & beauty, Outings & plans, and Personal. Entries support local times, inclusive date ranges, location, notes, color overrides, and daily/weekly/monthly/yearly repeat rules with intervals, optional end dates, and selected weekdays. Editing a recurring entry offers the entire series or one occurrence. Monthly/yearly rules skip dates that do not exist instead of drifting; for example, January 31 skips February.
+
+Monthly, Monday-based weekly, and daily notes are available in every view and inside event editors. **Save note** persists to the account. Unsaved text drafts stay on the device, scoped to the account, so changing dates or views does not discard them. Event forms warn before discarding unsaved changes. Recurrence times are local wall-clock times, not timezone-converting meeting invitations.
+
+Apply `supabase/migrations/20261227120000_add_calendar.sql` before using calendar storage. The migration creates `calendars`, `calendar_events`, and `calendar_notes`, with per-user RLS and a composite ownership foreign key. `import_calendar` imports atomically and preserves previously edited entries/notes on reimport. `save_calendar_occurrence` atomically detaches a single occurrence from a series. Both functions run with the caller's permissions and are available only to authenticated users. The UI reports a missing migration explicitly rather than pretending to save.
+
+Check the actual Supabase URL in the environment before linking or applying migrations: `supabase/config.toml` can refer to an older project. Do not reset the database or reapply all existing migrations to an already configured project. Calendar imports should be made while signed into the intended LifeOS account.
+
+The prepared personal PDF transcription lives in the ignored `imports/2027-master.json`; see `imports/README.md`. It is not shipped as public JavaScript. Use Calendar's Import action to upload it privately to the signed-in account. Google Calendar integration is intentionally deferred. The recommended first integration is opt-in, read-only display of selected Google calendars, with publishing LifeOS entries as a separate future choice.
+
+Calendar checks:
+
+```sh
+npm run test:calendar
+npm run test:calendar:db
+npm run test:calendar:images
+npx tsc --noEmit
+npm run build
+```
+
+Database tests use a temporary in-memory PostgreSQL instance through the development-only PGlite package. They do not connect to Supabase or touch account data. The checks cover ownership isolation, foreign-key ownership, transactional imports, reimport preservation, detached recurring occurrences, date boundaries, clock changes, and the prepared PDF import when the local file is present.
+
+### Calendar posters and photos
+
+Apply `supabase/migrations/20261227140000_add_calendar_images.sql` after the base calendar migration to enable posters. Event editors accept up to twelve JPG, PNG, WebP, or GIF files of at most 10 MB each. Choose or drag in images, select **Make cover** to change the calendar thumbnail, and save the entry. Each poster keeps its aspect ratio and appears across the entry's date range in year, horizontal, and week views. The day view shows a gallery. Open a preview in the editor for the full image; entry colors can also be customized.
+
+Images upload on Save; previews stay local until then. Failed uploads retain successful staged uploads for a retry. Canceling the editor cleans up staged uploads, and a failed refresh after a committed recurring edit does not trigger a duplicate save. The private `calendar-images` bucket uses owner-scoped paths and signed preview URLs. Event image metadata is validated by Postgres. Detached recurring occurrences inherit posters; removing one occurrence's poster cannot delete a file still referenced by the series or another entry. Unreferenced uploads are cleaned up by the client, with the storage deletion policy enforcing the reference check.
+
+The ignored personal import now includes six image assets from the original PDF. Reimporting adds missing images without replacing existing event edits or custom cover images. If a transfer fails, retry the import to finish it. No image data or private signed URLs are embedded in the public application bundle.

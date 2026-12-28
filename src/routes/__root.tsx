@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import appCss from "../styles.css?url";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { Toaster } from "@/components/ui/sonner";
-import { BookOpen, House, ListChecks, Settings, Target } from "lucide-react";
+import { BookOpen, CalendarDays, House, ListChecks, Settings, Target } from "lucide-react";
 
 function NotFoundComponent() {
   return (
@@ -147,14 +147,14 @@ function BottomNav() {
   };
   return (
     <nav
-      className="fixed right-4 left-4 z-40"
+      className="fixed right-2 left-2 z-40 sm:right-4 sm:left-4"
       style={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
     >
-      <div className="mx-auto grid h-16 max-w-md grid-cols-[minmax(2.75rem,1fr)_minmax(10.5rem,12rem)_minmax(2.75rem,1fr)] items-center gap-2 rounded-[2rem] border border-border bg-card/90 px-2 py-2 shadow-xl backdrop-blur">
+      <div className="mx-auto grid h-16 max-w-lg grid-cols-[minmax(2.5rem,1fr)_minmax(0,4fr)_minmax(2.5rem,1fr)] items-center gap-1 sm:gap-2 rounded-[2rem] border border-border bg-card/90 px-1 py-2 shadow-xl sm:px-2 backdrop-blur">
         <div className="flex min-w-0 justify-start">
           {tab("/", <House className="h-5 w-5" />, "Home")}
         </div>
-        <div className="z-10 grid w-full grid-cols-3 gap-1 justify-self-center">
+        <div className="z-10 grid w-full grid-cols-4 gap-1 justify-self-center">
           {tab("/today", <ListChecks className="h-5 w-5" />, "Habits", isHabitsArea, "cluster")}
           {tab("/goals", <Target className="h-5 w-5" />, "Goals", path === "/goals", "cluster")}
           {tab(
@@ -162,6 +162,13 @@ function BottomNav() {
             <BookOpen className="h-5 w-5" />,
             "Journal",
             path === "/journal",
+            "cluster",
+          )}
+          {tab(
+            "/calendar",
+            <CalendarDays className="h-5 w-5" />,
+            "Calendar",
+            path === "/calendar",
             "cluster",
           )}
         </div>
@@ -174,11 +181,12 @@ function BottomNav() {
 }
 
 function RootComponent() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <>
       <PwaBootstrap />
       <main
-        className="mx-auto min-h-screen max-w-md lg:max-w-6xl"
+        className={`mx-auto min-h-screen ${path === "/calendar" ? "max-w-[1600px]" : "max-w-md lg:max-w-6xl"}`}
         style={{ paddingBottom: "calc(6rem + env(safe-area-inset-bottom))" }}
       >
         <Outlet />
