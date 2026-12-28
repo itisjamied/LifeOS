@@ -133,7 +133,10 @@ export function DateStrip({
   );
 }
 
-export function YearView(props: ViewProps & { monthNotes: (date: Date) => ReactNode }) {
+export function YearView(
+  props: ViewProps & { monthNotes: (date: Date) => ReactNode; showMonthNotes?: boolean },
+) {
+  const showMonthNotes = props.showMonthNotes ?? true;
   const year = props.date.getFullYear();
   const first = monday(startOfYear(props.date));
   const weeks = useMemo(
@@ -163,15 +166,17 @@ export function YearView(props: ViewProps & { monthNotes: (date: Date) => ReactN
       className="calendar-scroll"
       tabIndex={0}
       role="region"
-      aria-label="Continuous year calendar; scroll horizontally on small screens"
+      aria-label="Continuous year calendar"
     >
-      <table className="calendar-year-table">
+      <table
+        className={`calendar-year-table ${showMonthNotes ? "" : "calendar-year-without-notes"}`}
+      >
         <caption className="sr-only">
-          {year} continuous Monday to Sunday calendar with monthly notes
+          {year} continuous Monday to Sunday calendar{showMonthNotes ? " with monthly notes" : ""}
         </caption>
         <colgroup>
           <col span={7} />
-          <col className="calendar-month-notes-column" />
+          {showMonthNotes && <col className="calendar-month-notes-column" />}
         </colgroup>
         <thead>
           <tr>
@@ -180,14 +185,25 @@ export function YearView(props: ViewProps & { monthNotes: (date: Date) => ReactN
                 {d}
               </th>
             ))}
-            <th scope="col">Monthly planning</th>
+            {showMonthNotes && <th scope="col">Monthly planning</th>}
           </tr>
         </thead>
         <tbody>
           {weeks.map((start, index) => {
             const month = noteRows.indexOf(index);
             return (
-              <tr key={iso(start)} id={`calendar-week-${index}`}>
+              <tr
+                key={iso(start)}
+                id={month >= 0 ? `calendar-month-${month}` : `calendar-week-${index}`}
+                data-calendar-context-date={iso(
+                  new Date(
+                    Math.max(
+                      new Date(year, 0, 1).getTime(),
+                      Math.min(addDays(start, 3).getTime(), new Date(year, 11, 31).getTime()),
+                    ),
+                  ),
+                )}
+              >
                 <td colSpan={7} className="calendar-week-cell">
                   <DateStrip
                     {...props}
@@ -196,14 +212,12 @@ export function YearView(props: ViewProps & { monthNotes: (date: Date) => ReactN
                     year={year}
                   />
                 </td>
-                {month >= 0 && (
+                {showMonthNotes && month >= 0 && (
                   <td
                     rowSpan={(noteRows[month + 1] ?? weeks.length) - index}
                     className="calendar-month-notes"
                   >
-                    <div id={`calendar-month-${month}`}>
-                      {props.monthNotes(new Date(year, month, 1))}
-                    </div>
+                    <div>{props.monthNotes(new Date(year, month, 1))}</div>
                   </td>
                 )}
               </tr>
@@ -232,8 +246,17 @@ export function HorizontalView(props: ViewProps) {
             (e) => e.occurrence_date <= dates.at(-1)! && e.occurrence_end >= dates[0],
           );
           return (
-            <section key={month} className="calendar-horizontal-month">
-              <h2>{format(date, "MMMM")}</h2>
+            <section
+              key={month}
+              className="calendar-horizontal-month"
+              data-calendar-context-date={iso(date)}
+            >
+              <h2 aria-label={format(date, "MMMM")} title={format(date, "MMMM")}>
+                <span className="calendar-month-name">{format(date, "MMMM")}</span>
+                <span className="calendar-month-initial" aria-hidden="true">
+                  {format(date, "MMMM").slice(0, 1)}
+                </span>
+              </h2>
               <DateStrip
                 {...props}
                 dates={dates}
@@ -258,8 +281,12 @@ export function WeekView(props: ViewProps & { onAdd: (date: string) => void }) {
       <div className="calendar-week-view">
         <div className="grid grid-cols-7">
           {dates.map((date) => (
-            <div key={date} className="p-3 text-center text-xs font-semibold text-muted-foreground">
-              {format(parseISO(date), "EEEE")}
+            <div
+              key={date}
+              className="calendar-weekday-label p-3 text-center text-xs font-semibold text-muted-foreground"
+            >
+              <span className="calendar-weekday-full">{format(parseISO(date), "EEEE")}</span>
+              <span className="calendar-weekday-short">{format(parseISO(date), "EEE")}</span>
             </div>
           ))}
         </div>
@@ -273,11 +300,12 @@ export function WeekView(props: ViewProps & { onAdd: (date: string) => void }) {
                 onClick={() => props.onAdd(date)}
                 aria-label={`Add entry on ${date}`}
               >
-                <Plus className="h-3 w-3" /> Add
+                <Plus className="h-3 w-3" />
+                <span className="calendar-add-day-label">Add</span>
               </button>
               <button
                 type="button"
-                className="mt-3 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                className="calendar-day-notes-link mt-3 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                 onClick={() => props.onDate(date)}
               >
                 Day & notes <ArrowUpRight className="h-3 w-3" />
@@ -298,7 +326,7 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
         (a.start_time ?? "").localeCompare(b.start_time ?? "") || a.title.localeCompare(b.title),
     );
   return (
-    <section className="surface p-5 sm:p-6">
+    <section className="calendar-day-view surface p-5 sm:p-6">
       <div className="mb-5 flex items-center justify-between">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground">

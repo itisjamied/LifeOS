@@ -11,7 +11,7 @@
     "start": "wrangler dev --config dist/server/wrangler.json",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test:calendar": "TZ=America/New_York node --test tests/calendar.test.mjs",
+    "test:calendar": "TZ=America/New_York node --test tests/calendar.test.mjs tests/calendar-visible-period.test.mjs",
     "test:calendar:db": "node --test tests/calendar-database.test.mjs",
     "test:calendar:images": "node --test tests/calendar-images.test.mjs"
   },

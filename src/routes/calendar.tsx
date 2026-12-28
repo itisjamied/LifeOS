@@ -1,24 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { addDays, addWeeks, addYears, endOfYear, format, parseISO, startOfYear } from "date-fns";
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  FileUp,
-  Flag,
-  NotebookPen,
-  Plus,
-  Search,
-  Settings2,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, NotebookPen, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
+import { useCalendarVisibleDate } from "@/lib/use-calendar-visible-date";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PageHeader } from "@/components/page-header";
 import { CalendarDialog } from "@/components/calendar/calendar-dialog";
+import { CalendarOptions } from "@/components/calendar/calendar-options";
+import { CalendarNotesDrawer } from "@/components/calendar/calendar-notes-drawer";
 import { DayView, HorizontalView, WeekView, YearView } from "@/components/calendar/calendar-views";
 import { EventEditor } from "@/components/calendar/event-editor";
 import { importCalendarImages, removeUnusedCalendarImages } from "@/lib/calendar-images";
@@ -77,7 +68,21 @@ function readDrafts(userId: string): Record<string, string> {
     return {};
   }
 }
+const mobileCalendarQuery = "(max-width: 767px)";
+function subscribeMobileCalendar(onChange: () => void) {
+  const media = window.matchMedia(mobileCalendarQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+const mobileCalendarSnapshot = () => window.matchMedia(mobileCalendarQuery).matches;
+const serverCalendarSnapshot = () => false;
+
 function CalendarWorkspace({ userId }: { userId: string }) {
+  const isMobile = useSyncExternalStore(
+    subscribeMobileCalendar,
+    mobileCalendarSnapshot,
+    serverCalendarSnapshot,
+  );
   const [data, setData] = useState<CalendarData>(EMPTY);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -100,6 +105,7 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   const [importBusy, setImportBusy] = useState(false);
   const [importProgress, setImportProgress] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const calendarBoard = useRef<HTMLDivElement>(null);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -137,6 +143,14 @@ function CalendarWorkspace({ userId }: { userId: string }) {
     }
   }, [drafts, userId]);
   const year = date.getFullYear();
+  const overview = view === "year" || view === "horizontal";
+  const visibleDate = useCalendarVisibleDate({
+    root: calendarBoard,
+    enabled: isMobile && overview && !busy && !error,
+    contextKey: `${view}:${year}`,
+    notesOpen,
+  });
+  const notesDate = visibleDate ? parseISO(visibleDate) : date;
   const from =
     view === "day" ? iso(date) : view === "week" ? iso(monday(date)) : iso(startOfYear(date));
   const to =
@@ -167,7 +181,7 @@ function CalendarWorkspace({ userId }: { userId: string }) {
       ...current,
       events: [...current.events.filter((e) => e.id !== event.id), event],
     }));
-  const add = (day = iso(date)) => {
+  const add = (day = iso(isMobile && overview ? notesDate : date)) => {
     const calendar = data.calendars.find((c) => !hidden.has(c.id)) ?? data.calendars[0];
     if (!calendar) return;
     setEditor({ event: newEvent(day, calendar.id), existing: false });
@@ -175,7 +189,6 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   const openDate = (day: string) => {
     setDate(parseISO(day));
     setView("day");
-    setNotesOpen(true);
     setNoteScope("day");
   };
   const openEvent = (event: Occurrence) => {
@@ -184,8 +197,9 @@ function CalendarWorkspace({ userId }: { userId: string }) {
     if (original) setEditor({ event: original, occurrence: event, existing: true });
   };
   const changeView = (value: CalendarView) => {
+    if (isMobile && overview && visibleDate && (value === "week" || value === "day"))
+      setDate(parseISO(visibleDate));
     setView(value);
-    if (value === "week" || value === "day" || value === "horizontal") setNotesOpen(true);
   };
   const move = (direction: number) =>
     setDate((current) =>
@@ -263,11 +277,67 @@ function CalendarWorkspace({ userId }: { userId: string }) {
     onEvent: openEvent,
   };
 
+  const notesContent = (
+    <>
+      {!isMobile && (
+        <>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Space to think
+          </p>
+          <p className="mt-1 mb-4 text-sm">{format(date, "MMMM d, yyyy")}</p>
+          <label className="calendar-field mb-4">
+            Notes for date
+            <input
+              type="date"
+              value={iso(date)}
+              onChange={(e) => {
+                if (e.target.value) setDate(parseISO(e.target.value));
+              }}
+            />
+          </label>
+        </>
+      )}
+      {isMobile && !overview && (
+        <label className="calendar-field calendar-notes-mobile-date">
+          Notes for date
+          <input
+            type="date"
+            value={iso(date)}
+            onChange={(event) => {
+              if (event.target.value) setDate(parseISO(event.target.value));
+            }}
+          />
+        </label>
+      )}
+      <div
+        className={`calendar-view-switch ${isMobile ? "calendar-notes-scopes" : "mb-4"}`}
+        role="group"
+        aria-label="Notes period"
+      >
+        {(["month", "week", "day"] as const).map((scope) => (
+          <button
+            type="button"
+            key={scope}
+            aria-pressed={noteScope === scope}
+            onClick={() => setNoteScope(scope)}
+            className="capitalize"
+          >
+            {scope}
+          </button>
+        ))}
+      </div>
+      {renderNote(noteScope, isMobile ? notesDate : date)}
+    </>
+  );
+
   return (
-    <div className="calendar-page px-4 pt-8 sm:px-6 animate-fade-up">
-      <PageHeader eyebrow="MAKE ROOM FOR YOUR YEAR" title="Calendar" actions={<ThemeToggle />} />
+    <div
+      className="calendar-page px-4 pt-8 sm:px-6 animate-fade-up"
+      data-mobile-notes-open={isMobile && notesOpen && !editor && !manage && !pendingImport}
+    >
+      <PageHeader title="Calendar" actions={<ThemeToggle />} className="calendar-header mb-4" />
       <div className="calendar-toolbar">
-        <div className="flex items-center gap-1.5">
+        <div className="calendar-date-navigation">
           <button
             type="button"
             className="icon-button"
@@ -276,12 +346,31 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <h2 className="min-w-24 text-center text-lg font-bold">
-            {view === "year" || view === "horizontal"
-              ? year
-              : view === "day"
-                ? format(date, "MMM d, yyyy")
-                : `${format(monday(date), "MMM d")} – ${format(addDays(monday(date), 6), "MMM d, yyyy")}`}
+          <h2 className="calendar-period">
+            <span className="calendar-period-full">
+              {view === "year" || view === "horizontal"
+                ? year
+                : view === "day"
+                  ? format(date, "MMM d, yyyy")
+                  : `${format(monday(date), "MMM d")} – ${format(addDays(monday(date), 6), "MMM d, yyyy")}`}
+            </span>
+            <span className="calendar-period-mobile">
+              <span>
+                {view === "year" || view === "horizontal"
+                  ? year
+                  : view === "day"
+                    ? format(date, "EEE, MMM d")
+                    : `${format(monday(date), "MMM d")} – ${format(addDays(monday(date), 6), "MMM d")}`}
+              </span>
+              {view !== "year" && view !== "horizontal" && (
+                <small>
+                  {view === "week" &&
+                  monday(date).getFullYear() !== addDays(monday(date), 6).getFullYear()
+                    ? `${format(monday(date), "yyyy")} / ${format(addDays(monday(date), 6), "yyyy")}`
+                    : year}
+                </small>
+              )}
+            </span>
           </h2>
           <button
             type="button"
@@ -308,22 +397,33 @@ function CalendarWorkspace({ userId }: { userId: string }) {
               type="button"
               key={key}
               aria-pressed={view === key}
+              aria-label={isMobile && key === "horizontal" ? "Wide year" : label}
               onClick={() => changeView(key)}
             >
-              {label}
+              {key === "horizontal" ? (
+                <>
+                  <span className="calendar-horizontal-label">Horizontal</span>
+                  <span className="calendar-wide-label">Wide</span>
+                </>
+              ) : (
+                label
+              )}
             </button>
           ))}
         </div>
         <button
           type="button"
-          className="calendar-button calendar-primary"
+          className="calendar-button calendar-primary calendar-new-entry"
+          aria-label="New entry"
+          title="New entry"
           disabled={busy || !!error}
           onClick={() => add()}
         >
-          <Plus className="h-4 w-4" /> New entry
+          <Plus className="h-4 w-4" />
+          <span>New entry</span>
         </button>
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="calendar-utilities">
         <label className="calendar-search">
           <Search className="h-4 w-4" />
           <input
@@ -340,38 +440,43 @@ function CalendarWorkspace({ userId }: { userId: string }) {
         </label>
         <button
           type="button"
-          className="calendar-button"
-          aria-pressed={notesOpen}
+          className="calendar-button calendar-desktop-notes-toggle"
+          aria-controls="calendar-desktop-notes"
+          aria-expanded={notesOpen}
           onClick={() => setNotesOpen(!notesOpen)}
         >
           <NotebookPen className="h-4 w-4" /> Notes
         </button>
-        <button
-          type="button"
-          className="calendar-button"
+        <CalendarOptions
+          calendars={data.calendars}
+          hidden={hidden}
           disabled={busy || !!error}
-          onClick={() => setManage(true)}
-        >
-          <Settings2 className="h-4 w-4" /> Calendars
-        </button>
-        <button
-          type="button"
-          className="calendar-button"
-          disabled={busy || !!error}
-          onClick={() => fileInput.current?.click()}
-        >
-          <FileUp className="h-4 w-4" /> Import
-        </button>
-        {reviewCount > 0 && (
-          <button
-            type="button"
-            className="calendar-button"
-            aria-pressed={reviewOnly}
-            onClick={() => setReviewOnly(!reviewOnly)}
-          >
-            <Flag className="h-3 w-3" /> {reviewCount} to review
-          </button>
-        )}
+          onToggle={(id, visible) =>
+            setHidden((current) => {
+              const next = new Set(current);
+              if (visible) next.delete(id);
+              else next.add(id);
+              return next;
+            })
+          }
+          onManage={() => setManage(true)}
+          onImport={() => fileInput.current?.click()}
+          reviewCount={reviewCount}
+          reviewOnly={reviewOnly}
+          onReviewToggle={() => setReviewOnly((value) => !value)}
+          year={year}
+          onJump={
+            view === "year"
+              ? (month) => {
+                  setDate(new Date(year, month, 1));
+                  setNoteScope("month");
+                  document
+                    .getElementById(`calendar-month-${month}`)
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+              : undefined
+          }
+        />
         <input
           ref={fileInput}
           type="file"
@@ -391,64 +496,6 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           }}
         />
       </div>
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Visible calendars">
-        {data.calendars.map((calendar) => (
-          <label
-            key={calendar.id}
-            className="calendar-filter"
-            data-hidden={hidden.has(calendar.id)}
-            style={{ "--entry-color": calendar.color } as React.CSSProperties}
-          >
-            <input
-              type="checkbox"
-              checked={!hidden.has(calendar.id)}
-              onChange={(e) =>
-                setHidden((current) => {
-                  const next = new Set(current);
-                  if (e.target.checked) next.delete(calendar.id);
-                  else next.add(calendar.id);
-                  return next;
-                })
-              }
-            />
-            {calendar.name}
-          </label>
-        ))}
-      </div>
-      {(view === "year" || view === "horizontal") && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <CalendarDays className="h-4 w-4" />
-          <span>
-            {view === "year"
-              ? "A continuous year, Monday to Sunday. Click a date to zoom in."
-              : "One row per month. Your full year at a glance; notes are below."}
-          </span>
-          {view === "year" && (
-            <label className="ml-auto flex items-center gap-2">
-              Jump to
-              <select
-                aria-label="Jump to month"
-                className="rounded-md border border-border bg-card p-1"
-                defaultValue=""
-                onChange={(e) =>
-                  document
-                    .getElementById(`calendar-month-${e.target.value}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-              >
-                <option value="" disabled>
-                  Month
-                </option>
-                {Array.from({ length: 12 }, (_, i) => (
-                  <option key={i} value={i}>
-                    {format(new Date(year, i, 1), "MMMM")}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-      )}
       {busy ? (
         <div className="surface p-12 text-center text-muted-foreground">Loading your calendar…</div>
       ) : error ? (
@@ -473,10 +520,10 @@ function CalendarWorkspace({ userId }: { userId: string }) {
               </p>
             </div>
           )}
-          {(query || reviewOnly || hidden.size > 0) && (
-            <p className="mb-3 text-xs text-muted-foreground">
+          {(query || reviewOnly) && (
+            <p className="calendar-filter-status mb-3 text-xs text-muted-foreground">
               Showing {occurrences.length} occurrence{occurrences.length === 1 ? "" : "s"} in this
-              view{reviewOnly ? " needing review" : ""}. Notes stay visible.
+              view{reviewOnly ? " needing review" : ""}.
               <button
                 type="button"
                 className="ml-2 underline"
@@ -492,53 +539,40 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           )}
           <div
             className={
-              notesOpen
+              notesOpen && !isMobile
                 ? `calendar-content-with-notes ${view === "horizontal" || view === "year" ? "calendar-notes-below" : ""}`
                 : ""
             }
           >
-            <div className="min-w-0">
+            <div ref={calendarBoard} className="min-w-0">
               {view === "year" && (
-                <YearView {...viewProps} monthNotes={(day) => renderNote("month", day)} />
+                <YearView
+                  {...viewProps}
+                  monthNotes={(day) => renderNote("month", day)}
+                  showMonthNotes={!isMobile}
+                />
               )}
               {view === "horizontal" && <HorizontalView {...viewProps} />}
               {view === "week" && <WeekView {...viewProps} onAdd={add} />}
               {view === "day" && <DayView {...viewProps} onAdd={add} />}
             </div>
-            {notesOpen && (
-              <aside className="calendar-notes-panel surface p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Space to think
-                </p>
-                <p className="mt-1 mb-4 text-sm">{format(date, "MMMM d, yyyy")}</p>
-                <label className="calendar-field mb-4">
-                  Notes for date
-                  <input
-                    type="date"
-                    value={iso(date)}
-                    onChange={(e) => {
-                      if (e.target.value) setDate(parseISO(e.target.value));
-                    }}
-                  />
-                </label>
-                <div className="calendar-view-switch mb-4" role="group" aria-label="Notes period">
-                  {(["month", "week", "day"] as const).map((scope) => (
-                    <button
-                      type="button"
-                      key={scope}
-                      aria-pressed={noteScope === scope}
-                      onClick={() => setNoteScope(scope)}
-                      className="capitalize"
-                    >
-                      {scope}
-                    </button>
-                  ))}
-                </div>
-                {renderNote(noteScope, date)}
+            {notesOpen && !isMobile && (
+              <aside id="calendar-desktop-notes" className="calendar-notes-panel surface p-4">
+                {notesContent}
               </aside>
             )}
           </div>
         </>
+      )}
+      {isMobile && !busy && !error && (
+        <CalendarNotesDrawer
+          open={notesOpen && !editor && !manage && !pendingImport}
+          disabled={!!editor || manage || !!pendingImport}
+          onToggle={() => setNotesOpen((value) => !value)}
+          onClose={() => setNotesOpen(false)}
+        >
+          {notesContent}
+        </CalendarNotesDrawer>
       )}
       {editor && (
         <EventEditor
