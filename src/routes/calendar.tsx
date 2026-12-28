@@ -123,6 +123,8 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   } | null>(null);
   const [manage, setManage] = useState(false);
   const [pendingImport, setPendingImport] = useState<CalendarImport | null>(null);
+  const [icsImport, setIcsImport] = useState<{ text: string; year: number } | null>(null);
+  const [icsError, setIcsError] = useState("");
   const [importBusy, setImportBusy] = useState(false);
   const [importProgress, setImportProgress] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -543,16 +545,27 @@ function CalendarWorkspace({ userId }: { userId: string }) {
         <input
           ref={fileInput}
           type="file"
-          accept=".json,application/json"
+          accept=".json,.ics,application/json,text/calendar"
           className="hidden"
-          aria-label="Choose LifeOS calendar import"
+          aria-label="Choose a calendar JSON or ICS import"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
             if (!file) return;
             try {
               if (file.size > 10000000) throw new Error("Choose an import smaller than 10 MB.");
-              setPendingImport(parseCalendarImport(JSON.parse(await file.text())));
+              const text = await file.text();
+              setIcsError("");
+              if (/\.ics$/i.test(file.name) || text.trimStart().startsWith("BEGIN:VCALENDAR")) {
+                const { parseIcsImport } = await import("@/lib/ics-import");
+                setPendingImport(parseIcsImport(text, year));
+                setIcsImport({ text, year });
+              } else {
+                setIcsImport(null);
+                if (/\.zip$/i.test(file.name))
+                  throw new Error("Extract the ZIP first, then choose an .ics file inside it.");
+                setPendingImport(parseCalendarImport(JSON.parse(text)));
+              }
             } catch (error) {
               toast.error(calendarError(error));
             }
@@ -763,6 +776,41 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           onClose={() => setPendingImport(null)}
         >
           <p className="text-sm text-muted-foreground">{pendingImport.source}</p>
+          {icsImport && (
+            <div className="mt-3 space-y-2">
+              <label className="calendar-field">
+                Year for repeating events
+                <input
+                  type="number"
+                  min={1900}
+                  max={2200}
+                  disabled={importBusy}
+                  value={icsImport.year}
+                  onChange={async (event) => {
+                    const next = Number(event.target.value);
+                    setIcsImport({ ...icsImport, year: next });
+                    try {
+                      const { parseIcsImport } = await import("@/lib/ics-import");
+                      setPendingImport(parseIcsImport(icsImport.text, next));
+                      setIcsError("");
+                    } catch (error) {
+                      setIcsError(calendarError(error));
+                    }
+                  }}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Repeating events become individual dated entries for this year. One-time events keep
+                their original dates. Times are converted to this device’s time zone. This imports a
+                snapshot, not a live subscription.
+              </p>
+              {icsError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {icsError}
+                </p>
+              )}
+            </div>
+          )}
           <div className="my-4 rounded-xl bg-muted/60 p-4 text-sm space-y-1">
             <p>
               {pendingImport.events.length} entries · {pendingImport.notes.length} notes ·{" "}
@@ -791,7 +839,7 @@ function CalendarWorkspace({ userId }: { userId: string }) {
             <button
               type="button"
               className="calendar-button calendar-primary"
-              disabled={importBusy}
+              disabled={importBusy || !!icsError || !pendingImport.events.length}
               onClick={async () => {
                 setImportBusy(true);
                 setImportProgress("");
@@ -808,7 +856,7 @@ function CalendarWorkspace({ userId }: { userId: string }) {
                   if (active.current) {
                     setData(latest);
                     setPendingImport(null);
-                    setDate(new Date(2027, 0, 1));
+                    setDate(new Date(icsImport?.year ?? 2027, 0, 1));
                   }
                   toast.success(
                     `Imported ${result.events} entries, ${result.notes} notes and ${images} images`,

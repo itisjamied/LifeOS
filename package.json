@@ -11,7 +11,7 @@
     "start": "wrangler dev --config dist/server/wrangler.json",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test:calendar": "TZ=America/New_York node --test tests/calendar.test.mjs tests/calendar-visible-period.test.mjs tests/calendar-color.test.mjs",
+    "test:calendar": "TZ=America/New_York node --test tests/calendar.test.mjs tests/calendar-visible-period.test.mjs tests/calendar-color.test.mjs tests/ics-import.test.mjs",
     "test:calendar:db": "node --test tests/calendar-database.test.mjs",
     "test:calendar:images": "node --test tests/calendar-images.test.mjs tests/calendar-media-library.test.mjs",
     "test:daily-photos": "TZ=America/New_York node --test tests/daily-photos.test.mjs"
@@ -27,6 +27,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
+    "ical.js": "^2.2.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.575.0",
     "react": "^19.2.0",
