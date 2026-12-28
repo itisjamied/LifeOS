@@ -163,7 +163,7 @@ export function YearView(
   );
   return (
     <div
-      className="calendar-scroll"
+      className="calendar-scroll calendar-year-scroll"
       tabIndex={0}
       role="region"
       aria-label="Continuous year calendar"
@@ -252,10 +252,7 @@ export function HorizontalView(props: ViewProps) {
               data-calendar-context-date={iso(date)}
             >
               <h2 aria-label={format(date, "MMMM")} title={format(date, "MMMM")}>
-                <span className="calendar-month-name">{format(date, "MMMM")}</span>
-                <span className="calendar-month-initial" aria-hidden="true">
-                  {format(date, "MMMM").slice(0, 1)}
-                </span>
+                {format(date, "MMMM").slice(0, 1)}
               </h2>
               <DateStrip
                 {...props}

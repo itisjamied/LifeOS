@@ -28,7 +28,7 @@ export function useCalendarVisibleDate({
         return;
       let bottom = window.innerHeight;
       const sheet = document.getElementById("calendar-mobile-notes");
-      if (sheet) bottom = Math.min(bottom, sheet.getBoundingClientRect().top);
+      if (sheet && notesOpen) bottom = Math.min(bottom, sheet.getBoundingClientRect().top);
       else {
         const nav = document.querySelector("nav")?.getBoundingClientRect();
         if (nav && nav.height > 0) bottom = Math.min(bottom, nav.top);

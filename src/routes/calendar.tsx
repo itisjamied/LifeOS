@@ -332,7 +332,7 @@ function CalendarWorkspace({ userId }: { userId: string }) {
 
   return (
     <div
-      className="calendar-page px-4 pt-8 sm:px-6 animate-fade-up"
+      className="calendar-page pt-8 animate-fade-up"
       data-mobile-notes-open={isMobile && notesOpen && !editor && !manage && !pendingImport}
     >
       <PageHeader title="Calendar" actions={<ThemeToggle />} className="calendar-header mb-4" />
