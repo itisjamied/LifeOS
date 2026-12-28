@@ -1,12 +1,18 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { parseISO } from "date-fns";
-import { Check, ImagePlus, Repeat2, Trash2, X } from "lucide-react";
+import { Check, ImagePlus, Repeat2, Trash2 } from "lucide-react";
 import { CalendarDialog } from "./calendar-dialog";
 import { CalendarPoster } from "./calendar-poster";
+import { CalendarDatePicker } from "./calendar-date-picker";
+import { CalendarColorPicker } from "./calendar-color-picker";
+import { CalendarMediaPicker } from "./calendar-media-picker";
+import { CalendarAppearancePicker } from "./calendar-appearance-picker";
 import { uploadCalendarImage, removeUnusedCalendarImages } from "@/lib/calendar-images";
 import { toast } from "sonner";
 import {
-  COLORS,
+  calendarEventColors,
+  calendarDraftScope,
+  calendarScheduleGroup,
   CALENDAR_IMAGE_LIMIT,
   CALENDAR_IMAGE_TYPES,
   validateCalendarImageFile,
@@ -23,6 +29,7 @@ export function EventEditor({
   event,
   occurrence,
   calendars,
+  events,
   userId,
   existing,
   onSave,
@@ -33,15 +40,24 @@ export function EventEditor({
   event: CalendarEvent;
   occurrence?: Occurrence;
   calendars: CalendarCategory[];
+  events: CalendarEvent[];
   userId: string;
   existing: boolean;
-  onSave: (draft: CalendarEvent, single: boolean) => Promise<void>;
+  onSave: (draft: CalendarEvent, single: boolean, appearanceIds: string[]) => Promise<void>;
   onDelete: (single: boolean) => Promise<void>;
   onClose: () => void;
   contextNotes: ReactNode;
 }) {
   const [single, setSingle] = useState(false);
+  const [matchSchedule, setMatchSchedule] = useState(false);
   const [draft, setDraft] = useState(event);
+  const schedule = calendarScheduleGroup(event, events);
+  const canMatchSchedule =
+    existing &&
+    !single &&
+    !draft.start_time &&
+    draft.calendar_id === event.calendar_id &&
+    (schedule?.events.length ?? 0) > 1;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -110,11 +126,15 @@ export function EventEditor({
       attached.push(image);
     }
     setUploadLabel("");
-    await onSave({ ...draft, images: attached }, single);
+    await onSave(
+      { ...draft, images: attached },
+      single,
+      matchSchedule && canMatchSchedule ? schedule!.events.map((member) => member.id) : [],
+    );
     committed.current = true;
-    const kept = new Set(attached.map((image) => image.storage_path));
+    const kept = new Set(attached.map((image) => image.id));
     const unused = [...(event.images ?? []), ...uploaded.current].filter(
-      (image) => !kept.has(image.storage_path),
+      (image) => !kept.has(image.id),
     );
     void removeUnusedCalendarImages(unused).catch(() =>
       toast.error("Entry saved. An unused image couldn't be removed from storage."),
@@ -126,6 +146,7 @@ export function EventEditor({
   };
   const requestClose = () => {
     if (
+      (matchSchedule && canMatchSchedule) ||
       JSON.stringify(draft) !== JSON.stringify(event) ||
       images.map((item) => item.key).join() !== (event.images ?? []).map((image) => image.id).join()
     )
@@ -175,22 +196,20 @@ export function EventEditor({
                   onChange={(e) => {
                     const one = e.target.value === "one";
                     setSingle(one);
-                    setDraft(
-                      one
-                        ? {
-                            ...event,
-                            start_date: occurrence.occurrence_date,
-                            end_date: occurrence.occurrence_end,
-                            recurrence: null,
-                          }
-                        : event,
-                    );
+                    if (one) setMatchSchedule(false);
+                    setDraft((current) => calendarDraftScope(current, event, occurrence, one));
                   }}
                 >
-                  <option value="series">The whole series</option>
+                  <option value="series">This series</option>
                   <option value="one">Only this occurrence ({occurrence.occurrence_date})</option>
                 </select>
               </label>
+              {(schedule?.events.length ?? 0) > 1 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Shortened and exception weeks are separate entries. Use “all {schedule!.label}”
+                  below to match their appearance too.
+                </p>
+              )}
             </div>
           )}
           <label className="calendar-field">
@@ -230,36 +249,59 @@ export function EventEditor({
               </select>
             </label>
           </div>
+          <CalendarAppearancePicker
+            event={draft}
+            calendars={calendars}
+            hasImages={images.length > 0}
+            onChange={(display) => {
+              update({
+                display,
+                ...(display === "header" || display === "background"
+                  ? { start_time: null, end_time: null }
+                  : {}),
+              });
+            }}
+          />
+          {canMatchSchedule && (
+            <label className="calendar-appearance-scope">
+              <input
+                type="checkbox"
+                checked={matchSchedule}
+                onChange={(e) => setMatchSchedule(e.target.checked)}
+              />
+              <span>
+                <span className="block font-semibold">Apply to all {schedule!.label}</span>
+                <span className="block text-xs text-muted-foreground">
+                  Match placement across {schedule!.events.length} entries, including exception
+                  weeks. Other entries keep their dates, titles, times, and images.
+                </span>
+              </span>
+            </label>
+          )}
           <div className="grid grid-cols-2 gap-3">
-            <label className="calendar-field">
-              Start date
-              <input
-                type="date"
-                required
-                value={draft.start_date}
-                onChange={(e) =>
-                  update({
-                    start_date: e.target.value,
-                    end_date: draft.end_date < e.target.value ? e.target.value : draft.end_date,
-                  })
-                }
-              />
-            </label>
-            <label className="calendar-field">
-              End date (inclusive)
-              <input
-                type="date"
-                required
-                min={draft.start_date}
-                value={draft.end_date}
-                onChange={(e) => update({ end_date: e.target.value })}
-              />
-            </label>
+            <CalendarDatePicker
+              label="Start date"
+              value={draft.start_date}
+              onChange={(value) =>
+                update({
+                  start_date: value,
+                  end_date: draft.end_date < value ? value : draft.end_date,
+                })
+              }
+            />
+            <CalendarDatePicker
+              label="End date (inclusive)"
+              align="right"
+              min={draft.start_date}
+              value={draft.end_date}
+              onChange={(value) => update({ end_date: value })}
+            />
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={!draft.start_time}
+              disabled={draft.display === "header" || draft.display === "background"}
               onChange={(e) =>
                 update({
                   start_time: e.target.checked ? null : "09:00",
@@ -347,19 +389,18 @@ export function EventEditor({
                           : "year(s)"}
                   </span>
                 </label>
-                <label className="calendar-field">
-                  Until (optional)
-                  <input
-                    type="date"
-                    min={draft.start_date}
-                    value={draft.recurrence.until ?? ""}
-                    onChange={(e) =>
-                      update({
-                        recurrence: { ...draft.recurrence!, until: e.target.value || null },
-                      })
-                    }
-                  />
-                </label>
+                <CalendarDatePicker
+                  label="Until (optional)"
+                  optional
+                  align="right"
+                  min={draft.start_date}
+                  value={draft.recurrence.until ?? ""}
+                  onChange={(value) =>
+                    update({
+                      recurrence: { ...draft.recurrence!, until: value || null },
+                    })
+                  }
+                />
               </div>
               {draft.recurrence.frequency === "weekly" && (
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Repeat weekdays">
@@ -417,34 +458,36 @@ export function EventEditor({
             </div>
             <p className="mb-3 text-xs text-muted-foreground">
               The cover appears on the calendar across this entry's dates. Open any image for a
-              full-size preview.
+              full-size preview. Delete an image below, then save the entry to keep the change.
             </p>
             <div className="calendar-image-gallery">
               {images.map((item, index) => (
                 <div key={item.key} className="calendar-image-choice">
-                  {item.image ? (
-                    <CalendarPoster image={item.image} linked />
-                  ) : (
-                    <a
-                      href={item.preview}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="calendar-poster-link"
-                    >
-                      <img
-                        src={item.preview}
-                        alt={item.file?.name ?? "New poster"}
-                        className="calendar-poster"
-                      />
-                    </a>
-                  )}
+                  <div className="calendar-image-choice-preview">
+                    {item.image ? (
+                      <CalendarPoster image={item.image} linked />
+                    ) : (
+                      <a
+                        href={item.preview}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="calendar-poster-link"
+                      >
+                        <img
+                          src={item.preview}
+                          alt={item.file?.name ?? "New poster"}
+                          className="calendar-poster"
+                        />
+                      </a>
+                    )}
+                  </div>
                   <span
                     className="calendar-image-name"
                     title={item.image?.file_name ?? item.file?.name}
                   >
                     {item.image?.file_name ?? item.file?.name}
                   </span>
-                  <div className="flex items-center justify-between gap-1">
+                  <div className="calendar-image-choice-actions">
                     {index === 0 ? (
                       <span className="calendar-cover-label">Calendar cover</span>
                     ) : (
@@ -464,12 +507,13 @@ export function EventEditor({
                     <button
                       type="button"
                       className="calendar-image-remove"
-                      aria-label={`Remove ${item.image?.file_name ?? item.file?.name}`}
+                      aria-label={`Delete ${item.image?.file_name ?? item.file?.name} from this event`}
                       onClick={() =>
                         setImages((current) => current.filter((image) => image.key !== item.key))
                       }
                     >
-                      <X className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" />
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -504,34 +548,49 @@ export function EventEditor({
                 }}
               />
             </label>
+            <CalendarMediaPicker
+              disabled={busy || images.length >= CALENDAR_IMAGE_LIMIT}
+              onSelect={(image) => {
+                setImages((current) =>
+                  current.length < CALENDAR_IMAGE_LIMIT &&
+                  !current.some(
+                    (choice) =>
+                      choice.image &&
+                      "source" in choice.image &&
+                      choice.image.source === image.source &&
+                      choice.image.source_id === image.source_id,
+                  )
+                    ? [...current, { key: image.id, image }]
+                    : current,
+                );
+              }}
+            />
           </section>
-          <label className="calendar-field">
-            Entry color
-            <select
-              value={draft.color ?? ""}
-              onChange={(e) => update({ color: e.target.value || null })}
-            >
-              <option value="">Use calendar color</option>
-              {draft.color && !COLORS.includes(draft.color) && (
-                <option value={draft.color}>Custom color</option>
-              )}
-              {COLORS.map((c, i) => (
-                <option key={c} value={c}>
-                  {["Blue", "Light blue", "Purple", "Pink", "Green", "Amber", "Slate", "Red"][i]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {draft.color && (
-            <label className="calendar-field">
-              Custom entry color
-              <input
-                type="color"
-                value={draft.color}
-                onChange={(e) => update({ color: e.target.value })}
-              />
-            </label>
-          )}
+          <CalendarColorPicker
+            label="Entry color"
+            value={calendarEventColors(draft, calendars).entry}
+            onChange={(color) => update({ color })}
+          />
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className="h-7 w-16 shrink-0 rounded border-l-4"
+              style={{
+                background: calendarEventColors(draft, calendars).entry,
+                borderColor: calendarEventColors(draft, calendars).calendar,
+              }}
+            />
+            <span>The stripe follows the calendar; the fill uses your entry color.</span>
+            {draft.color && (
+              <button
+                type="button"
+                className="shrink-0 underline"
+                onClick={() => update({ color: null })}
+              >
+                Use calendar color
+              </button>
+            )}
+          </div>
           {draft.source && (
             <div className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
               <p>Source: {draft.source}</p>

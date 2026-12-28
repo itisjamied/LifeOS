@@ -97,10 +97,24 @@ const compiled = compile(
     "const supabase=globalThis.__lifeosCalendarImageTestClient;",
   )
   .replace('from "./calendar-model"', `from ${JSON.stringify(model)}`);
-const { calendarImageUrl, uploadCalendarImage, importCalendarImages } = await import(
-  encode(compiled)
-);
+const { calendarImageUrl, uploadCalendarImage, importCalendarImages, removeUnusedCalendarImages } =
+  await import(encode(compiled));
 delete globalThis.__lifeosCalendarImageTestClient;
+test("removing library references never deletes private storage objects", async () => {
+  removals = [];
+  const gif = { id: "gif", source: "giphy", source_id: "gifId", file_name: "GIF" };
+  const photo = {
+    id: "photo",
+    source: "unsplash",
+    source_id: "photoId",
+    file_name: "Photo",
+    url: "https://images.unsplash.com/photo-test",
+  };
+  await removeUnusedCalendarImages([gif, photo]);
+  assert.deepEqual(removals, []);
+  await removeUnusedCalendarImages([gif, { id: "local", storage_path: "private-cover" }, photo]);
+  assert.deepEqual(removals, ["private-cover"]);
+});
 const user = "11111111-1111-4111-8111-111111111111",
   eventId = "22222222-2222-4222-8222-222222222222";
 

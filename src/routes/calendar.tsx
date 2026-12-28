@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { CalendarDialog } from "@/components/calendar/calendar-dialog";
 import { CalendarOptions } from "@/components/calendar/calendar-options";
 import { CalendarNotesDrawer } from "@/components/calendar/calendar-notes-drawer";
+import { CalendarColorPicker } from "@/components/calendar/calendar-color-picker";
 import { DayView, HorizontalView, WeekView, YearView } from "@/components/calendar/calendar-views";
 import { EventEditor } from "@/components/calendar/event-editor";
 import { importCalendarImages, removeUnusedCalendarImages } from "@/lib/calendar-images";
@@ -23,6 +24,7 @@ import {
   saveEvent,
   saveNote,
   saveOccurrence,
+  saveScheduleAppearance,
 } from "@/lib/calendar-data";
 import {
   COLORS,
@@ -580,12 +582,13 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           occurrence={editor.occurrence}
           existing={editor.existing}
           calendars={data.calendars}
+          events={data.events}
           userId={userId}
           onClose={() => setEditor(null)}
           contextNotes={contextNotes(
             parseISO(editor.occurrence?.occurrence_date ?? editor.event.start_date),
           )}
-          onSave={async (draft, single) => {
+          onSave={async (draft, single, appearanceIds) => {
             try {
               if (single && editor.occurrence) {
                 await saveOccurrence(editor.event.id, editor.occurrence.occurrence_date, {
@@ -598,6 +601,18 @@ function CalendarWorkspace({ userId }: { userId: string }) {
                 } catch {
                   // The save already committed; a failed refresh must not invite a duplicate save.
                   toast.error("Entry saved. Reload the calendar to see the latest changes.");
+                }
+              } else if (appearanceIds.length > 1) {
+                const saved = await saveScheduleAppearance(
+                  { ...draft, title: draft.title.trim(), user_id: userId },
+                  appearanceIds,
+                );
+                if (active.current) {
+                  const changes = new Map(saved.map((entry) => [entry.id, entry]));
+                  setData((current) => ({
+                    ...current,
+                    events: current.events.map((entry) => changes.get(entry.id) ?? entry),
+                  }));
                 }
               } else {
                 const saved = await saveEvent({
@@ -893,15 +908,12 @@ function CalendarManager({
               onChange={(e) => setEditing({ ...editing, name: e.target.value })}
             />
           </label>
-          <label className="calendar-field">
-            Color
-            <input
-              type="color"
-              disabled={busy}
-              value={editing.color}
-              onChange={(e) => setEditing({ ...editing, color: e.target.value })}
-            />
-          </label>
+          <CalendarColorPicker
+            label="Calendar color"
+            disabled={busy}
+            value={editing.color}
+            onChange={(color) => setEditing({ ...editing, color })}
+          />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

@@ -63,6 +63,14 @@ export async function saveEvent(event: CalendarEvent) {
   if (error) throw error;
   return data;
 }
+export async function saveScheduleAppearance(event: CalendarEvent, relatedIds: string[]) {
+  const { data, error } = await supabase.rpc("save_calendar_schedule_appearance", {
+    replacement: event as unknown as Json,
+    related_event_ids: relatedIds,
+  });
+  if (error) throw error;
+  return data;
+}
 export async function removeEvent(id: string) {
   const { error } = await supabase.from("calendar_events").delete().eq("id", id);
   if (error) throw error;
@@ -96,6 +104,24 @@ export async function importCalendar(payload: CalendarImport) {
   return data as { events: number; notes: number };
 }
 export function calendarError(error: unknown) {
+  if (
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    error.code === "PGRST202" &&
+    "message" in error &&
+    String(error.message).includes("save_calendar_schedule_appearance")
+  )
+    return "Matching workday appearance needs the schedule appearance database update. Your edits are still here.";
+  if (
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    error.code === "PGRST204" &&
+    "message" in error &&
+    String(error.message).includes("display")
+  )
+    return "Calendar highlights need the calendar display database update. Your draft is still here.";
   if (
     error &&
     typeof error === "object" &&

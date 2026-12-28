@@ -20,6 +20,7 @@ import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HabitTaskIdRouteImport } from './routes/habit.$taskId'
+import { Route as ApiCalendarPhotosRouteImport } from './routes/api.calendar-photos'
 
 const TodayRoute = TodayRouteImport.update({
   id: '/today',
@@ -76,6 +77,11 @@ const HabitTaskIdRoute = HabitTaskIdRouteImport.update({
   path: '/habit/$taskId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCalendarPhotosRoute = ApiCalendarPhotosRouteImport.update({
+  id: '/api/calendar-photos',
+  path: '/api/calendar-photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/today': typeof TodayRoute
+  '/api/calendar-photos': typeof ApiCalendarPhotosRoute
   '/habit/$taskId': typeof HabitTaskIdRoute
 }
 export interface FileRoutesByTo {
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/today': typeof TodayRoute
+  '/api/calendar-photos': typeof ApiCalendarPhotosRoute
   '/habit/$taskId': typeof HabitTaskIdRoute
 }
 export interface FileRoutesById {
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/today': typeof TodayRoute
+  '/api/calendar-photos': typeof ApiCalendarPhotosRoute
   '/habit/$taskId': typeof HabitTaskIdRoute
 }
 export interface FileRouteTypes {
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/today'
+    | '/api/calendar-photos'
     | '/habit/$taskId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/today'
+    | '/api/calendar-photos'
     | '/habit/$taskId'
   id:
     | '__root__'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/today'
+    | '/api/calendar-photos'
     | '/habit/$taskId'
   fileRoutesById: FileRoutesById
 }
@@ -170,6 +182,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
   TodayRoute: typeof TodayRoute
+  ApiCalendarPhotosRoute: typeof ApiCalendarPhotosRoute
   HabitTaskIdRoute: typeof HabitTaskIdRoute
 }
 
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HabitTaskIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/calendar-photos': {
+      id: '/api/calendar-photos'
+      path: '/api/calendar-photos'
+      fullPath: '/api/calendar-photos'
+      preLoaderRoute: typeof ApiCalendarPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -266,6 +286,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
   TodayRoute: TodayRoute,
+  ApiCalendarPhotosRoute: ApiCalendarPhotosRoute,
   HabitTaskIdRoute: HabitTaskIdRoute,
 }
 export const routeTree = rootRouteImport

@@ -25,13 +25,31 @@ export type RepeatRule = {
   until: string | null;
   weekdays: number[];
 };
-export type CalendarImage = {
+export type UploadedCalendarImage = {
   id: string;
   file_name: string;
   mime_type: string;
   file_size: number;
   storage_path: string;
 };
+export type LibraryCalendarImage =
+  | {
+      id: string;
+      file_name: string;
+      source: "giphy";
+      source_id: string;
+    }
+  | {
+      id: string;
+      file_name: string;
+      source: "unsplash";
+      source_id: string;
+      url: string;
+      author: string;
+      author_url: string;
+      page_url: string;
+    };
+export type CalendarImage = UploadedCalendarImage | LibraryCalendarImage;
 export const CALENDAR_IMAGE_LIMIT = 12;
 export const CALENDAR_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const CALENDAR_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -58,6 +76,7 @@ export type CalendarEvent = {
   start_time: string | null;
   end_time: string | null;
   color: string | null;
+  display?: "auto" | "event" | "header" | "background";
   notes: string;
   location: string;
   recurrence: RepeatRule | null;
@@ -128,6 +147,87 @@ export const DEFAULT_CALENDARS = [
   { name: "Outings & plans", color: "#059669" },
   { name: "Personal", color: "#d97706" },
 ];
+export function calendarEventColors(event: CalendarEvent, calendars: CalendarCategory[]) {
+  const calendar =
+    calendars.find((category) => category.id === event.calendar_id)?.color ?? "#64748b";
+  return { calendar, entry: event.color ?? calendar };
+}
+
+export function calendarScheduleGroup(event: CalendarEvent, events: CalendarEvent[]) {
+  const peers = events.filter(
+    (candidate) =>
+      candidate.user_id === event.user_id &&
+      candidate.calendar_id === event.calendar_id &&
+      candidate.source === event.source &&
+      !candidate.start_time,
+  );
+  const family = (candidate: CalendarEvent) => candidate.import_key?.match(/^(work|admin)-/)?.[1];
+  const related = peers.find((candidate) => candidate.title === event.title && family(candidate));
+  const group = family(event) ?? (related ? family(related) : undefined);
+  if (!group || event.start_time) return null;
+  const titles = new Set(
+    peers.filter((candidate) => family(candidate) === group).map((candidate) => candidate.title),
+  );
+  const members = peers.filter(
+    (candidate) =>
+      family(candidate) === group || (!candidate.import_key && titles.has(candidate.title)),
+  );
+  return { label: group === "work" ? "workdays" : "admin days", events: members };
+}
+
+export function calendarDraftScope(
+  draft: CalendarEvent,
+  original: CalendarEvent,
+  occurrence: Occurrence,
+  single: boolean,
+): CalendarEvent {
+  return {
+    ...draft,
+    start_date: single ? occurrence.occurrence_date : original.start_date,
+    end_date: single ? occurrence.occurrence_end : original.end_date,
+    recurrence: single ? null : original.recurrence,
+  };
+}
+
+export function calendarEventDisplay(event: CalendarEvent, calendars: CalendarCategory[]) {
+  // Timed appointments always retain their event bar, including those in a work calendar.
+  if (event.start_time) return "event";
+  if (event.display && event.display !== "auto") return event.display;
+  // Keep covers visible unless the user explicitly chooses a quieter display.
+  if (event.images?.length) return "event";
+  if (event.kind === "observance" || /\bpay\s*day\b/i.test(event.title)) return "header";
+  const calendar = calendars.find((category) => category.id === event.calendar_id);
+  if (
+    calendar &&
+    /^(work|admin days?)$/i.test(calendar.name.trim()) &&
+    /^(work(?:\s*[—–-]|\s+days?\b|\s*week\b|$)|admin days?\b)/i.test(event.title.trim())
+  )
+    return "background";
+  return "event";
+}
+
+export function calendarDayHighlights(
+  date: string,
+  occurrences: Occurrence[],
+  calendars: CalendarCategory[],
+) {
+  const markers = occurrences.filter(
+    (event) =>
+      event.occurrence_date <= date &&
+      event.occurrence_end >= date &&
+      calendarEventDisplay(event, calendars) !== "event",
+  );
+  const colors = (events: Occurrence[]) => [
+    ...new Set(events.map((event) => calendarEventColors(event, calendars).entry)),
+  ];
+  return {
+    markers,
+    headerColors: colors(markers),
+    backgroundColors: colors(
+      markers.filter((event) => calendarEventDisplay(event, calendars) === "background"),
+    ),
+  };
+}
 export function notePeriod(scope: CalendarNote["scope"], date: Date) {
   return scope === "month"
     ? format(date, "yyyy-MM-01")
@@ -147,6 +247,7 @@ export function newEvent(date: string, calendarId: string): CalendarEvent {
     start_time: null,
     end_time: null,
     color: null,
+    display: "auto",
     notes: "",
     location: "",
     recurrence: null,
@@ -168,6 +269,13 @@ export function validDate(value: unknown): value is string {
 export function validateEvent(event: CalendarEvent): string | null {
   if (!event.title.trim()) return "Give this entry a title.";
   if (!event.calendar_id) return "Choose a calendar.";
+  if (
+    event.display !== undefined &&
+    !["auto", "event", "header", "background"].includes(event.display)
+  )
+    return "Choose a valid calendar display.";
+  if (event.color !== null && !/^#[0-9a-f]{6}$/i.test(event.color))
+    return "Choose a valid entry color.";
   if (!validDate(event.start_date) || !validDate(event.end_date)) return "Choose valid dates.";
   if (event.end_date < event.start_date) return "The end date must be on or after the start date.";
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;

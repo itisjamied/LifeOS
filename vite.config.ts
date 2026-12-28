@@ -6,9 +6,13 @@ import { defineConfig, loadEnv } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(({ command, mode }) => {
-  const env = loadEnv(mode, process.cwd(), "VITE_");
+  const env = loadEnv(mode, process.cwd(), ["VITE_", "UNSPLASH_ACCESS_KEY"]);
+  if (command === "serve" && env.UNSPLASH_ACCESS_KEY)
+    process.env.UNSPLASH_ACCESS_KEY = env.UNSPLASH_ACCESS_KEY;
   const envDefine = Object.fromEntries(
-    Object.entries(env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)]),
+    Object.entries(env)
+      .filter(([key]) => key.startsWith("VITE_"))
+      .map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)]),
   );
 
   return {

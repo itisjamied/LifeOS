@@ -3,6 +3,7 @@ import {
   validateCalendarImageFile,
   CALENDAR_IMAGE_LIMIT,
   type CalendarImage,
+  type UploadedCalendarImage,
   type CalendarImport,
 } from "./calendar-model";
 
@@ -28,7 +29,7 @@ export async function uploadCalendarImage(
   eventId: string,
   file: File,
   importImageId?: string,
-): Promise<CalendarImage> {
+): Promise<UploadedCalendarImage> {
   const message = validateCalendarImageFile(file);
   if (message) throw new Error(message);
   const id = importImageId ?? crypto.randomUUID();
@@ -55,12 +56,13 @@ export async function uploadCalendarImage(
 }
 // The storage policy also protects images still used by other events or occurrences.
 export async function removeUnusedCalendarImages(images: CalendarImage[]) {
-  if (!images.length) return;
+  const uploads = images.filter((image): image is UploadedCalendarImage => "storage_path" in image);
+  if (!uploads.length) return;
   const { error } = await supabase.storage
     .from(CALENDAR_IMAGES_BUCKET)
-    .remove(images.map((image) => image.storage_path));
+    .remove(uploads.map((image) => image.storage_path));
   if (error) throw error;
-  for (const image of images) urlCache.delete(image.storage_path);
+  for (const image of uploads) urlCache.delete(image.storage_path);
 }
 
 export async function importCalendarImages(

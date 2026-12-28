@@ -31,6 +31,27 @@ await db.exec(
   ),
 );
 await db.exec(
+  await fs.readFile(
+    new URL("../supabase/migrations/20261227150000_add_calendar_display.sql", import.meta.url),
+    "utf8",
+  ),
+);
+await db.exec(
+  await fs.readFile(
+    new URL(
+      "../supabase/migrations/20261228120000_add_calendar_media_library.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await db.exec(
+  await fs.readFile(
+    new URL("../supabase/migrations/20261228130000_add_schedule_appearance.sql", import.meta.url),
+    "utf8",
+  ),
+);
+await db.exec(
   `GRANT USAGE ON SCHEMA storage TO authenticated; GRANT ALL ON ALL TABLES IN SCHEMA storage TO authenticated;`,
 );
 await db.exec(
@@ -299,4 +320,221 @@ test("private posters survive a detached occurrence and cannot be deleted while 
       .rows.length,
     1,
   );
+});
+
+test("display choices persist through imports, edits and detached occurrences", async () => {
+  const doc = {
+    ...payload,
+    source: "display fixture",
+    events: [{ ...payload.events[0], display: "background", color: "#059669" }],
+    notes: [],
+  };
+  await runImport(doc);
+  const series = (await db.query("SELECT * FROM calendar_events WHERE source='display fixture'"))
+    .rows[0];
+  assert.equal(series.display, "background");
+  assert.equal(series.color, "#059669");
+  const replacement = {
+    ...series,
+    title: "Header occurrence",
+    display: "header",
+    start_date: "2027-01-25",
+    end_date: "2027-01-25",
+  };
+  await db.query("SELECT save_calendar_occurrence($1,'2027-01-25',$2::jsonb)", [
+    series.id,
+    JSON.stringify(replacement),
+  ]);
+  const detached = (await db.query("SELECT * FROM calendar_events WHERE title='Header occurrence'"))
+    .rows[0];
+  assert.equal(detached.display, "header");
+  assert.equal(detached.color, "#059669");
+  await db.query("UPDATE calendar_events SET display='event' WHERE id=$1", [series.id]);
+  await runImport(doc);
+  assert.equal(
+    (await db.query("SELECT display FROM calendar_events WHERE id=$1", [series.id])).rows[0]
+      .display,
+    "event",
+  );
+  const invalid = { ...replacement, display: "invalid" };
+  await assert.rejects(
+    db.query("SELECT save_calendar_occurrence($1,'2027-02-01',$2::jsonb)", [
+      series.id,
+      JSON.stringify(invalid),
+    ]),
+  );
+  assert.equal(
+    (
+      await db.query("SELECT cardinality(excluded_dates) AS n FROM calendar_events WHERE id=$1", [
+        series.id,
+      ])
+    ).rows[0].n,
+    1,
+  );
+});
+
+test("library references survive recurring edits and reject unsafe or cached media", async () => {
+  const series = (
+    await db.query(
+      "SELECT * FROM calendar_events WHERE source='display fixture' AND recurrence IS NOT NULL LIMIT 1",
+    )
+  ).rows[0];
+  const gif = {
+    id: "44444444-4444-4444-8444-444444444444",
+    source: "giphy",
+    source_id: "birthdayGif",
+    file_name: "Birthday GIF",
+  };
+  const photo = {
+    id: "55555555-5555-4555-8555-555555555555",
+    source: "unsplash",
+    source_id: "photo-id",
+    file_name: "Photo",
+    url: "https://images.unsplash.com/photo-id?ixid=keep",
+    author: "Photographer",
+    author_url: "https://unsplash.com/@photographer?utm_source=lifeos&utm_medium=referral",
+    page_url: "https://unsplash.com/photos/photo-id?utm_source=lifeos&utm_medium=referral",
+  };
+  await db.query("UPDATE calendar_events SET images=$1::jsonb WHERE id=$2", [
+    JSON.stringify([gif, photo]),
+    series.id,
+  ]);
+  const replacement = {
+    ...series,
+    images: [gif, photo],
+    title: "Library occurrence",
+    start_date: "2027-02-08",
+    end_date: "2027-02-08",
+  };
+  await db.query("SELECT save_calendar_occurrence($1,'2027-02-08',$2::jsonb)", [
+    series.id,
+    JSON.stringify(replacement),
+  ]);
+  assert.deepEqual(
+    (await db.query("SELECT images FROM calendar_events WHERE title='Library occurrence'")).rows[0]
+      .images,
+    [gif, photo],
+  );
+  for (const invalid of [
+    { ...gif, source: "unknown" },
+    { ...gif, source_id: "../../escape" },
+    { ...gif, url: "https://media.giphy.com/cached.gif" },
+    { ...gif, storage_path: "mixed" },
+    { ...photo, url: "https://images.unsplash.com.evil.test/photo" },
+    { ...photo, author_url: "javascript:alert(1)" },
+    { ...photo, author: "" },
+    { ...photo, source: null },
+  ])
+    await assert.rejects(
+      db.query("UPDATE calendar_events SET images=$1::jsonb WHERE id=$2", [
+        JSON.stringify([invalid]),
+        series.id,
+      ]),
+    );
+});
+
+test("matching schedule appearance updates exception weeks without copying their details", async () => {
+  const doc = {
+    ...payload,
+    source: "schedule appearance fixture",
+    notes: [],
+    calendars: [
+      ...payload.calendars,
+      { key: "other", name: "Other schedule test", color: "#8b5cf6" },
+    ],
+    events: [
+      { ...payload.events[0], key: "work-weekly", title: "Work — club days" },
+      {
+        ...payload.events[0],
+        key: "work-short",
+        title: "Short week",
+        start_date: "2027-01-19",
+        end_date: "2027-01-22",
+        notes: "Keep my exception",
+        recurrence: null,
+        color: "#059669",
+      },
+      {
+        ...payload.events[0],
+        key: "meeting",
+        title: "Timed appointment",
+        start_time: "09:00",
+        end_time: "10:00",
+        recurrence: null,
+      },
+      {
+        ...payload.events[0],
+        key: "other",
+        calendar: "other",
+        title: "Another calendar",
+        recurrence: null,
+      },
+    ],
+  };
+  await asUser(B);
+  await runImport({ ...doc, calendars: payload.calendars, events: [doc.events[0]] });
+  const foreign = (await db.query("SELECT * FROM calendar_events WHERE source=$1", [doc.source]))
+    .rows[0];
+  await asUser(A);
+  await runImport(doc);
+  const rows = (
+    await db.query("SELECT * FROM calendar_events WHERE source=$1 ORDER BY import_key", [
+      doc.source,
+    ])
+  ).rows;
+  const weekly = rows.find((row) => row.import_key === "work-weekly");
+  const short = rows.find((row) => row.import_key === "work-short");
+  const edit = { ...weekly, title: "Saved weekly title", display: "header" };
+  const ids = [...rows.map((row) => row.id), foreign.id];
+  const saved = (
+    await db.query("SELECT * FROM save_calendar_schedule_appearance($1::jsonb,$2::uuid[])", [
+      JSON.stringify(edit),
+      ids,
+    ])
+  ).rows;
+  assert.equal(saved.length, 2);
+  const savedWeekly = saved.find((row) => row.id === weekly.id);
+  const savedShort = saved.find((row) => row.id === short.id);
+  assert.equal(savedWeekly.title, "Saved weekly title");
+  assert.equal(savedShort.display, "header");
+  for (const [key, value] of Object.entries(short))
+    if (!["display", "updated_at"].includes(key)) assert.deepEqual(savedShort[key], value, key);
+  const untouched = (
+    await db.query("SELECT * FROM calendar_events WHERE source=$1 AND id<>ALL($2::uuid[])", [
+      doc.source,
+      [weekly.id, short.id],
+    ])
+  ).rows;
+  assert.ok(untouched.every((row) => row.display === "auto"));
+  await assert.rejects(
+    db.query("SELECT * FROM save_calendar_schedule_appearance($1::jsonb,$2::uuid[])", [
+      JSON.stringify({ ...edit, title: "Must roll back", display: "invalid" }),
+      ids,
+    ]),
+  );
+  assert.equal(
+    (await db.query("SELECT title FROM calendar_events WHERE id=$1", [weekly.id])).rows[0].title,
+    "Saved weekly title",
+  );
+  await asUser(B);
+  assert.equal(
+    (await db.query("SELECT display FROM calendar_events WHERE id=$1", [foreign.id])).rows[0]
+      .display,
+    "auto",
+  );
+  await assert.rejects(
+    db.query("SELECT * FROM save_calendar_schedule_appearance($1::jsonb,$2::uuid[])", [
+      JSON.stringify(edit),
+      ids,
+    ]),
+  );
+  await asUser(A);
+  await db.exec("RESET ROLE; SET ROLE anon; SET request.jwt.claim.sub = '';");
+  await assert.rejects(
+    db.query("SELECT * FROM save_calendar_schedule_appearance($1::jsonb,$2::uuid[])", [
+      JSON.stringify(edit),
+      ids,
+    ]),
+  );
+  await db.exec(`RESET ROLE; SET ROLE authenticated; SET request.jwt.claim.sub = '${A}';`);
 });

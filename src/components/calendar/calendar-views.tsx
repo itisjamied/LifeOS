@@ -11,9 +11,12 @@ import {
   startOfYear,
 } from "date-fns";
 import { ArrowUpRight, MapPin, Plus, Repeat2 } from "lucide-react";
-import { CalendarPoster } from "./calendar-poster";
+import { CalendarPoster, CalendarMediaCredit } from "./calendar-poster";
 import {
   iso,
+  calendarEventColors,
+  calendarEventDisplay,
+  calendarDayHighlights,
   layoutSegments,
   monday,
   type CalendarCategory,
@@ -29,16 +32,25 @@ type ViewProps = {
   onEvent: (event: Occurrence) => void;
 };
 function eventStyle(event: Occurrence, calendars: CalendarCategory[]): CSSProperties {
-  const color =
-    event.color ?? calendars.find((c) => c.id === event.calendar_id)?.color ?? "#64748b";
+  const { entry: color, calendar } = calendarEventColors(event, calendars);
   const channels = [1, 3, 5]
     .map((index) => parseInt(color.slice(index, index + 2), 16) / 255)
     .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
   const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
   return {
     "--entry-color": color,
+    "--entry-calendar-color": calendar,
     "--entry-ink": luminance > 0.179 ? "#111827" : "#ffffff",
   } as CSSProperties;
+}
+function highlightGradient(colors: string[], tint: number) {
+  if (!colors.length) return undefined;
+  return `linear-gradient(to right, ${colors
+    .map(
+      (color, index) =>
+        `color-mix(in srgb, ${color} ${tint}%, transparent) ${(index * 100) / colors.length}% ${((index + 1) * 100) / colors.length}%`,
+    )
+    .join(", ")})`;
 }
 export function DateStrip({
   dates,
@@ -56,7 +68,11 @@ export function DateStrip({
   compact?: boolean;
   columns?: number;
 }) {
-  const segments = layoutSegments(occurrences, dates);
+  const segments = layoutSegments(
+    occurrences.filter((event) => calendarEventDisplay(event, calendars) === "event"),
+    dates,
+  );
+  const highlights = dates.map((date) => calendarDayHighlights(date, occurrences, calendars));
   const laneCount = Math.max(2, ...segments.map((segment) => segment.lane + 1));
   const laneHeights = Array.from({ length: laneCount }, (_, lane) =>
     segments.some((segment) => segment.lane === lane && segment.event.images?.length)
@@ -68,10 +84,21 @@ export function DateStrip({
       className={`calendar-strip ${compact ? "calendar-strip-compact" : ""}`}
       style={{ "--days": columns ?? dates.length } as CSSProperties}
     >
+      <div className="calendar-day-backgrounds" aria-hidden="true">
+        {dates.map((date, index) => (
+          <div
+            key={date}
+            data-weekend={[0, 6].includes(parseISO(date).getDay())}
+            style={{ backgroundImage: highlightGradient(highlights[index].backgroundColors, 10) }}
+          />
+        ))}
+      </div>
       <div className="calendar-date-headers">
-        {dates.map((date) => {
+        {dates.map((date, index) => {
           const day = parseISO(date);
           const disabled = year !== undefined && day.getFullYear() !== year;
+          const { headerColors, markers } = highlights[index];
+          const label = `Open ${format(day, "EEEE, MMMM d, yyyy")}${markers.length ? ` · ${markers.map((event) => `${event.title}${event.needs_review ? " (needs review)" : ""}`).join(" · ")}` : ""}`;
           return (
             <button
               type="button"
@@ -81,12 +108,24 @@ export function DateStrip({
               data-selected={selected === date}
               data-today={isToday(day)}
               className="calendar-date"
+              data-highlighted={headerColors.length > 0}
+              style={
+                {
+                  "--day-highlight": highlightGradient(headerColors, 22),
+                  "--day-stripe": highlightGradient(headerColors, 100),
+                } as CSSProperties
+              }
               onClick={() => onDate(date)}
-              title={`Open ${format(day, "EEEE, MMMM d, yyyy")}`}
-              aria-label={`Open ${format(day, "EEEE, MMMM d, yyyy")}`}
+              title={label}
+              aria-label={label}
             >
               <span>{format(day, compact ? "d" : "MMM d")}</span>
               {compact && <span className="calendar-tiny-weekday">{format(day, "EEEEE")}</span>}
+              {markers.some((event) => event.needs_review) && (
+                <span className="calendar-day-review" aria-label="Needs review">
+                  ⚑
+                </span>
+              )}
             </button>
           );
         })}
@@ -98,35 +137,40 @@ export function DateStrip({
         }}
       >
         {segments.map(({ event, start, end, lane }) => (
-          <button
-            type="button"
+          <div
             key={event.key}
-            className={`calendar-entry ${event.kind === "observance" ? "calendar-observance" : ""} ${event.images?.length ? "calendar-entry-with-poster" : ""}`}
+            className={`calendar-entry ${event.images?.length ? "calendar-entry-with-poster" : ""}`}
             data-review={event.needs_review}
             style={{
               ...eventStyle(event, calendars),
               gridColumn: `${start + 1} / ${end + 2}`,
               gridRow: lane + 1,
             }}
-            onClick={() => onEvent(event)}
-            title={`${event.title}${event.needs_review ? " · Needs review" : ""}${event.start_time ? ` · ${event.start_time}` : ""}`}
           >
-            {event.images?.[0] && (
-              <span className="calendar-entry-poster-frame">
-                <CalendarPoster image={event.images[0]} />
-              </span>
-            )}
-            <span className="calendar-entry-title">
-              {event.needs_review && <span aria-label="Needs review">⚑ </span>}
-              {event.occurrence_date < dates[0] && "‹ "}
-              {event.start_time && `${event.start_time} `}
-              {event.title}
-              {event.occurrence_end > dates.at(-1)! && " ›"}
-              {(event.images?.length ?? 0) > 1 && (
-                <span className="calendar-image-count"> +{event.images!.length - 1}</span>
+            <button
+              type="button"
+              className="calendar-entry-open"
+              onClick={() => onEvent(event)}
+              title={`${event.title}${event.needs_review ? " · Needs review" : ""}${event.start_time ? ` · ${event.start_time}` : ""}`}
+            >
+              {event.images?.[0] && (
+                <span className="calendar-entry-poster-frame">
+                  <CalendarPoster image={event.images[0]} showCredit={false} />
+                </span>
               )}
-            </span>
-          </button>
+              <span className="calendar-entry-title">
+                {event.needs_review && <span aria-label="Needs review">⚑ </span>}
+                {event.occurrence_date < dates[0] && "‹ "}
+                {event.start_time && `${event.start_time} `}
+                {event.title}
+                {event.occurrence_end > dates.at(-1)! && " ›"}
+                {(event.images?.length ?? 0) > 1 && (
+                  <span className="calendar-image-count"> +{event.images!.length - 1}</span>
+                )}
+              </span>
+            </button>
+            {event.images?.[0] && <CalendarMediaCredit image={event.images[0]} />}
+          </div>
         ))}
       </div>
     </div>
@@ -290,7 +334,16 @@ export function WeekView(props: ViewProps & { onAdd: (date: string) => void }) {
         <DateStrip {...props} dates={dates} />
         <div className="grid grid-cols-7 divide-x divide-border">
           {dates.map((date) => (
-            <section key={date} className="min-h-52 p-2">
+            <section
+              key={date}
+              className="min-h-52 p-2"
+              style={{
+                backgroundImage: highlightGradient(
+                  calendarDayHighlights(date, props.occurrences, props.calendars).backgroundColors,
+                  10,
+                ),
+              }}
+            >
               <button
                 type="button"
                 className="calendar-add-day"
@@ -323,7 +376,15 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
         (a.start_time ?? "").localeCompare(b.start_time ?? "") || a.title.localeCompare(b.title),
     );
   return (
-    <section className="calendar-day-view surface p-5 sm:p-6">
+    <section
+      className="calendar-day-view surface p-5 sm:p-6"
+      style={{
+        backgroundImage: highlightGradient(
+          calendarDayHighlights(date, events, props.calendars).backgroundColors,
+          10,
+        ),
+      }}
+    >
       <div className="mb-5 flex items-center justify-between">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground">
@@ -343,58 +404,69 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
       )}
       <div className="space-y-3">
         {events.map((event) => (
-          <button
-            type="button"
+          <div
             key={event.key}
-            onClick={() => props.onEvent(event)}
             className="calendar-agenda-entry"
             style={eventStyle(event, props.calendars)}
           >
-            <span className="w-16 shrink-0 text-xs font-semibold">
-              {event.start_time ?? (event.kind === "observance" ? "Observe" : "All day")}
-              {event.end_time && (
-                <span className="mt-1 block text-muted-foreground">{event.end_time}</span>
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">
-                {event.title}{" "}
-                {event.needs_review && (
-                  <span className="text-xs text-amber-700 dark:text-amber-300">· Review</span>
+            <button
+              type="button"
+              className="calendar-agenda-open"
+              onClick={() => props.onEvent(event)}
+            >
+              <span className="w-16 shrink-0 text-xs font-semibold">
+                {event.start_time ?? (event.kind === "observance" ? "Observe" : "All day")}
+                {event.end_time && (
+                  <span className="mt-1 block text-muted-foreground">{event.end_time}</span>
                 )}
               </span>
-              <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                {props.calendars.find((c) => c.id === event.calendar_id)?.name}
-                {event.recurrence && <Repeat2 className="h-3 w-3" />}
-                {event.occurrence_date !== event.occurrence_end && (
-                  <span>
-                    {event.occurrence_date} – {event.occurrence_end}
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">
+                  {event.title}{" "}
+                  {event.needs_review && (
+                    <span className="text-xs text-amber-700 dark:text-amber-300">· Review</span>
+                  )}
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  {props.calendars.find((c) => c.id === event.calendar_id)?.name}
+                  {event.recurrence && <Repeat2 className="h-3 w-3" />}
+                  {event.occurrence_date !== event.occurrence_end && (
+                    <span>
+                      {event.occurrence_date} – {event.occurrence_end}
+                    </span>
+                  )}
+                </span>
+                {event.location && (
+                  <span className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                    <MapPin className="h-3 w-3" />
+                    {event.location}
+                  </span>
+                )}
+                {event.notes && (
+                  <span className="mt-2 block whitespace-pre-wrap text-sm text-muted-foreground line-clamp-3">
+                    {event.notes}
+                  </span>
+                )}
+                {!!event.images?.length && (
+                  <span className="calendar-agenda-posters">
+                    {event.images.map((image) => (
+                      <span key={image.id} className="calendar-agenda-poster">
+                        <CalendarPoster image={image} showCredit={false} />
+                      </span>
+                    ))}
                   </span>
                 )}
               </span>
-              {event.location && (
-                <span className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="h-3 w-3" />
-                  {event.location}
-                </span>
-              )}
-              {event.notes && (
-                <span className="mt-2 block whitespace-pre-wrap text-sm text-muted-foreground line-clamp-3">
-                  {event.notes}
-                </span>
-              )}
-              {!!event.images?.length && (
-                <span className="calendar-agenda-posters">
-                  {event.images.map((image) => (
-                    <span key={image.id} className="calendar-agenda-poster">
-                      <CalendarPoster image={image} />
-                    </span>
-                  ))}
-                </span>
-              )}
-            </span>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-          </button>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </button>
+            {event.images?.some((image) => "source" in image) && (
+              <div className="flex flex-wrap gap-3">
+                {event.images.map((image) => (
+                  <CalendarMediaCredit key={image.id} image={image} />
+                ))}
+              </div>
+            )}
+          </div>
         ))}
       </div>
     </section>

@@ -11,9 +11,9 @@
     "start": "wrangler dev --config dist/server/wrangler.json",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test:calendar": "TZ=America/New_York node --test tests/calendar.test.mjs tests/calendar-visible-period.test.mjs",
+    "test:calendar": "TZ=America/New_York node --test tests/calendar.test.mjs tests/calendar-visible-period.test.mjs tests/calendar-color.test.mjs",
     "test:calendar:db": "node --test tests/calendar-database.test.mjs",
-    "test:calendar:images": "node --test tests/calendar-images.test.mjs"
+    "test:calendar:images": "node --test tests/calendar-images.test.mjs tests/calendar-media-library.test.mjs"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",

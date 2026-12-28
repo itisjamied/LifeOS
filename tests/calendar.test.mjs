@@ -19,6 +19,11 @@ const {
   parseCalendarImport,
   validateEvent,
   validateCalendarImageFile,
+  calendarEventColors,
+  calendarEventDisplay,
+  calendarDayHighlights,
+  calendarScheduleGroup,
+  calendarDraftScope,
 } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 const base = {
   id: "test",
@@ -47,6 +52,122 @@ const rule = (frequency, interval = 1, until = null, weekdays = []) => ({
 });
 const dates = (event, from = "2027-01-01", to = "2027-12-31") =>
   expandEvents([event], from, to).map((e) => e.occurrence_date);
+
+test("work placement groups include exception weeks and exclude unrelated appointments", () => {
+  const weekly = {
+    ...base,
+    id: "weekly",
+    title: "Work — club days",
+    source: "import",
+    import_key: "work-weekly",
+  };
+  const exception = {
+    ...weekly,
+    id: "short",
+    import_key: "work-2027-01-05",
+    start_date: "2027-01-05",
+    end_date: "2027-01-08",
+  };
+  const tentative = {
+    ...weekly,
+    id: "tentative",
+    title: "Work — confirm December",
+    import_key: "work-december-conflict",
+  };
+  const detached = { ...weekly, id: "detached", import_key: null };
+  const events = [
+    weekly,
+    exception,
+    tentative,
+    detached,
+    { ...weekly, id: "meeting", import_key: "meeting", title: "Team meeting" },
+    { ...weekly, id: "timed", start_time: "09:00" },
+    { ...weekly, id: "other-owner", user_id: "other" },
+    { ...weekly, id: "other-calendar", calendar_id: "other" },
+    { ...weekly, id: "other-import", source: "other" },
+    { ...weekly, id: "admin", import_key: "admin-weekly", title: "Admin days" },
+  ];
+  assert.deepEqual(
+    calendarScheduleGroup(weekly, events).events.map((event) => event.id),
+    ["weekly", "short", "tentative", "detached"],
+  );
+  assert.equal(calendarScheduleGroup(detached, events).label, "workdays");
+  assert.equal(calendarScheduleGroup(events[4], events), null);
+});
+test("changing series scope keeps appearance, title, notes and color edits", () => {
+  const original = { ...base, recurrence: rule("weekly", 1, null, [5]) };
+  const occurrence = expandEvents([original], "2027-01-08", "2027-01-08")[0];
+  const changed = {
+    ...original,
+    display: "header",
+    title: "My work",
+    notes: "Keep this",
+    color: "#059669",
+  };
+  const one = calendarDraftScope(changed, original, occurrence, true);
+  assert.equal(one.start_date, "2027-01-08");
+  assert.equal(one.recurrence, null);
+  const series = calendarDraftScope(one, original, occurrence, false);
+  assert.equal(series.start_date, original.start_date);
+  assert.deepEqual(series.recurrence, original.recurrence);
+  for (const key of ["display", "title", "notes", "color"]) assert.equal(series[key], changed[key]);
+});
+
+const categories = [
+  { id: "calendar", name: "Work", color: "#2563eb" },
+  { id: "pay", name: "Paydays", color: "#059669" },
+  { id: "holiday", name: "Holidays", color: "#8b5cf6" },
+];
+test("quiet defaults distinguish routine work from work appointments and preserve posters", () => {
+  const display = (patch) => calendarEventDisplay({ ...base, ...patch }, categories);
+  assert.equal(display({ title: "Work — club days", kind: "plan" }), "background");
+  assert.equal(display({ title: "Regional teen meeting" }), "event");
+  assert.equal(display({ title: "Work dinner" }), "event");
+  assert.equal(display({ title: "Payday", calendar_id: "pay" }), "header");
+  assert.equal(display({ kind: "observance" }), "header");
+  assert.equal(display({ kind: "observance", images: [{ id: "cover" }] }), "event");
+  assert.equal(display({ title: "Work", start_time: "09:00" }), "event");
+  assert.equal(display({ title: "Work", display: "event" }), "event");
+  assert.equal(display({ title: "Travel day", display: "background" }), "background");
+  assert.equal(display({ title: "Payday", start_time: "10:00", display: "header" }), "event");
+});
+test("overlapping day highlights split distinct colors and respect recurrence exclusions", () => {
+  const events = [
+    { ...base, title: "Work", end_date: "2027-01-03" },
+    { ...base, id: "pay", calendar_id: "pay", title: "Payday" },
+    { ...base, id: "holiday", calendar_id: "holiday", kind: "observance", title: "Holiday" },
+    { ...base, id: "meeting", title: "Meeting", color: "#dc2626" },
+    { ...base, id: "duplicate-color", calendar_id: "pay", kind: "observance" },
+  ];
+  const occurrences = expandEvents(events, "2027-01-01", "2027-01-04");
+  const first = calendarDayHighlights("2027-01-01", occurrences, categories);
+  assert.deepEqual(new Set(first.headerColors), new Set(["#2563eb", "#059669", "#8b5cf6"]));
+  assert.deepEqual(first.backgroundColors, ["#2563eb"]);
+  assert.equal(first.markers.length, 4);
+  assert.deepEqual(calendarDayHighlights("2027-01-03", occurrences, categories).headerColors, [
+    "#2563eb",
+  ]);
+  assert.deepEqual(calendarDayHighlights("2027-01-04", occurrences, categories).headerColors, []);
+  const repeating = expandEvents(
+    [{ ...base, title: "Work", recurrence: rule("daily"), excluded_dates: ["2027-01-02"] }],
+    "2027-01-01",
+    "2027-01-03",
+  );
+  assert.deepEqual(calendarDayHighlights("2027-01-02", repeating, categories).backgroundColors, []);
+  assert.deepEqual(calendarDayHighlights("2027-01-03", repeating, []).backgroundColors, []);
+});
+test("custom event colors keep calendar identity and reset to the inherited color", () => {
+  assert.deepEqual(calendarEventColors({ ...base, color: "#059669" }, categories), {
+    calendar: "#2563eb",
+    entry: "#059669",
+  });
+  assert.deepEqual(calendarEventColors(base, categories), {
+    calendar: "#2563eb",
+    entry: "#2563eb",
+  });
+  assert.equal(validateEvent({ ...base, display: "invalid" }), "Choose a valid calendar display.");
+  assert.equal(validateEvent({ ...base, color: "invalid" }), "Choose a valid entry color.");
+});
 
 test("multi-day events overlap the visible period, with inclusive end dates", () => {
   const event = { ...base, start_date: "2026-12-30", end_date: "2027-01-03" };
@@ -220,6 +341,10 @@ test(
       import_key: e.key,
     }));
     const expanded = expandEvents(events, "2027-01-01", "2027-12-31");
+    const workSeries = events.find((event) => event.import_key === "work-weekly");
+    const workSchedule = calendarScheduleGroup(workSeries, events);
+    assert.equal(workSchedule.events.length, 15);
+    assert.ok(workSchedule.events.every((event) => event.import_key.startsWith("work-")));
     const on = (calendar, date) =>
       expanded.filter(
         (e) =>

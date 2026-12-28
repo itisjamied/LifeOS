@@ -401,6 +401,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      save_calendar_schedule_appearance: {
+        Args: { replacement: Json; related_event_ids: string[] };
+        Returns: CalendarEvent[];
+      };
       import_calendar: { Args: { payload: Json }; Returns: Json };
       save_calendar_occurrence: {
         Args: { series_id: string; occurrence_date: string; replacement: Json };
