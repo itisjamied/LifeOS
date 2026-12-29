@@ -129,17 +129,16 @@ test("occurrence moves preserve original completion identity, skips and manual v
   hair.overrides[0].status = "na";
   assert.equal(habitOnDate(hair, "2027-01-11", "2027-01-04").skipped, true);
 });
-test("legacy cycles remain intact, optional steps and reduced sets do not change definition", () => {
+test("legacy cycles remain intact and old intensity metadata cannot reduce required steps", () => {
   const v = {
     id: "v",
-    steps: ["required", "optional"],
+    steps: ["required", "another required", "optional"],
     optional_steps: ["optional"],
     low_energy_steps: ["required"],
     recovery_steps: ["required"],
   };
-  assert.deepEqual(requiredSteps(v), ["required"]);
-  assert.deepEqual(requiredSteps(v, "recovery"), ["required"]);
-  assert.deepEqual(v.steps, ["required", "optional"]);
+  assert.deepEqual(requiredSteps(v), ["required", "another required"]);
+  assert.deepEqual(v.steps, ["required", "another required", "optional"]);
   const legacy = {
     task: { id: "old" },
     variants: [v],
@@ -400,7 +399,7 @@ test("daily movement includes class prep and an untimed at-home stretch alternat
   assert.equal(home.start_time, null);
   assert.deepEqual(home.recurrence.weekdays, []);
   assert.ok(!home.steps.some((step) => step.includes("class") || step.includes("studio")));
-  assert.ok(requiredSteps(home, "recovery").every((step) => home.steps.includes(step)));
+  assert.ok(requiredSteps(home).every((step) => home.steps.includes(step)));
   const swapped = habitOnDate(
     {
       ...movement,
@@ -440,4 +439,29 @@ test("untimed activities use Anytime while explicit times and edited periods win
       "morning",
     );
   }
+});
+
+test("legacy day intensity cannot auto-complete a partial habit or rewrite saved history", async () => {
+  const { derivedCompletions } = await import(await moduleUrl("habit-signals"));
+  const habit = structuredClone(find("daily nutrition check-in"));
+  habit.variants[0].steps = ["log meals and snacks", "review nutrition"];
+  habit.variants[0].optional_steps = [];
+  habit.variants[0].low_energy_steps = ["log meals and snacks"];
+  habit.variants[0].recovery_steps = ["log meals and snacks"];
+  const signals = [
+    {
+      date: "2027-01-01",
+      foodLogged: true,
+      waterMl: null,
+      waterTarget: 2000,
+      photo: false,
+      intensity: "recovery",
+    },
+  ];
+  const [partial] = derivedCompletions([habit], [], signals, "2027-01-04");
+  assert.deepEqual(partial.completed_steps, ["log meals and snacks"]);
+  assert.equal(partial.done, false);
+  const historical = { ...partial, id: "saved", done: true, routine_intensity: "recovery" };
+  assert.deepEqual(derivedCompletions([habit], [historical], signals, "2027-01-04"), [historical]);
+  assert.equal(historical.done, true);
 });

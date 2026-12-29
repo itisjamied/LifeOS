@@ -28,7 +28,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) navigate({ to: "/" });
+    if (!loading && user) navigate({ to: "/today" });
   }, [user, loading, navigate]);
 
   const submit = async (e: React.FormEvent) => {
@@ -39,7 +39,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: `${window.location.origin}/today` },
         });
         if (error) throw error;
         toast.success("Account created!");
@@ -47,7 +47,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      navigate({ to: "/" });
+      navigate({ to: "/today" });
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
     } finally {

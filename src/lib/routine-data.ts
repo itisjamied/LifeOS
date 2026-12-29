@@ -1,7 +1,6 @@
 import { habitOnDate } from "./habit-model";
 import { derivedCompletions } from "./habit-signals";
 import { upgradeMovement } from "./movement-upgrade";
-import type { Intensity } from "./habit-model";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -106,7 +105,7 @@ export async function fetchRoutineCompletions(
     last = [to, ...originalDates].sort().at(-1)!;
   const [completions, signals, photos, preferences] = await Promise.all([
     completionRows(userId, first, last).then((data) => ({ data, error: null })),
-    records(userId, ["food", "water", "day"], from, to).then((data) => ({ data, error: null })),
+    records(userId, ["food", "water"], from, to).then((data) => ({ data, error: null })),
     supabase
       .from("daily_photos")
       .select("photo_date")
@@ -141,9 +140,6 @@ export async function fetchRoutineCompletions(
         : null,
       waterTarget: prefs?.water?.[0] ?? 2000,
       photo: (photos.data ?? []).some((p) => p.photo_date === date),
-      intensity: (
-        day.find((r) => r.kind === "day")?.payload as { intensity?: Intensity } | undefined
-      )?.intensity,
     };
   });
   return derivedCompletions(routine, completions.data ?? [], daySignals, legacyStart);

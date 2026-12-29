@@ -27,8 +27,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["brush teeth", "scrape tongue"],
-        "recovery_steps": ["brush teeth"],
         "symbol": "🪥"
       }
     ],
@@ -67,8 +65,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["floss using the c-method", "brush teeth"],
-        "recovery_steps": ["floss using the c-method"],
         "symbol": "🌙"
       }
     ],
@@ -102,8 +98,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["hydrating cleanser", "vitamin c"],
-        "recovery_steps": ["hydrating cleanser"],
         "symbol": "☀️"
       }
     ],
@@ -137,8 +131,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": ["refresh moisturizer if needed", "reapply sunscreen as needed"],
-        "low_energy_steps": [],
-        "recovery_steps": [],
         "symbol": "🌤️"
       }
     ],
@@ -172,8 +164,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["oil cleanse", "water-based cleanser"],
-        "recovery_steps": ["oil cleanse"],
         "symbol": "🌙"
       },
       {
@@ -197,8 +187,6 @@
         "start_time": null,
         "priority": 1,
         "optional_steps": [],
-        "low_energy_steps": ["oil cleanse", "water-based cleanser"],
-        "recovery_steps": ["oil cleanse"],
         "symbol": "🌙"
       },
       {
@@ -222,8 +210,6 @@
         "start_time": null,
         "priority": 2,
         "optional_steps": [],
-        "low_energy_steps": ["oil cleanse", "water-based cleanser"],
-        "recovery_steps": ["oil cleanse"],
         "symbol": "🌙"
       },
       {
@@ -241,8 +227,6 @@
         "start_time": null,
         "priority": 3,
         "optional_steps": [],
-        "low_energy_steps": ["gentle cleanse", "moisturizer"],
-        "recovery_steps": ["gentle cleanse"],
         "symbol": "🌙"
       }
     ],
@@ -286,8 +270,6 @@
           "dermaplane only if skin is suitable",
           "adjust surrounding active skincare treatments as needed"
         ],
-        "low_energy_steps": ["assess skin condition", "apply gentle hydrating skincare"],
-        "recovery_steps": ["assess skin condition"],
         "symbol": "🪞"
       }
     ],
@@ -326,8 +308,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["hydrating body wash", "body moisturizer"],
-        "recovery_steps": ["hydrating body wash"],
         "symbol": "🚿"
       }
     ],
@@ -371,8 +351,6 @@
           "salicylic acid wash on back and shoulders as tolerated",
           "benzoyl peroxide wash on underarms as tolerated"
         ],
-        "low_energy_steps": ["cleanse underarms", "body moisturizer"],
-        "recovery_steps": ["cleanse underarms"],
         "symbol": "🧸"
       },
       {
@@ -394,8 +372,6 @@
         "start_time": null,
         "priority": 1,
         "optional_steps": [],
-        "low_energy_steps": ["gentle body cleanse", "body moisturizer"],
-        "recovery_steps": ["gentle body cleanse"],
         "symbol": "🧸"
       }
     ],
@@ -436,11 +412,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": [
-          "check skin condition",
-          "use veet sensitive or preferred hair removal method as directed"
-        ],
-        "recovery_steps": ["check skin condition"],
         "symbol": "🪒"
       }
     ],
@@ -486,8 +457,6 @@
           "full-body exfoliation if skin is suitable",
           "seal moisture with body oil if desired"
         ],
-        "low_energy_steps": ["full-body skin check", "deep moisturize"],
-        "recovery_steps": ["full-body skin check"],
         "symbol": "🧖🏽‍♀️"
       }
     ],
@@ -525,8 +494,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": ["lightly mist hair or scalp as needed", "apply oil as needed"],
-        "low_energy_steps": ["refresh hairstyle"],
-        "recovery_steps": ["refresh hairstyle"],
         "symbol": "🌷"
       },
       {
@@ -544,8 +511,6 @@
         "start_time": null,
         "priority": 1,
         "optional_steps": ["seal ends as needed"],
-        "low_energy_steps": ["lightly moisturize hair", "gently refresh or style hair"],
-        "recovery_steps": ["lightly moisturize hair"],
         "symbol": "🌷"
       }
     ],
@@ -579,8 +544,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["secure hairstyle", "protect hair with satin bonnet or scarf"],
-        "recovery_steps": ["secure hairstyle"],
         "symbol": "🌙"
       },
       {
@@ -602,11 +565,6 @@
         "start_time": null,
         "priority": 1,
         "optional_steps": ["gently detangle as needed"],
-        "low_energy_steps": [
-          "put hair into protective sleeping style",
-          "put on satin bonnet or scarf"
-        ],
-        "recovery_steps": ["put hair into protective sleeping style"],
         "symbol": "🌙"
       }
     ],
@@ -652,8 +610,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["oil ends for 30+ minutes", "shampoo scalp in sections"],
-        "recovery_steps": ["oil ends for 30+ minutes"],
         "symbol": "🫧"
       },
       {
@@ -688,8 +644,6 @@
           "deep condition if appropriate and compatible with treatment instructions",
           "detangle and rinse conditioner if used"
         ],
-        "low_energy_steps": ["remove protective style if due", "pre-wash detangle"],
-        "recovery_steps": ["remove protective style if due"],
         "symbol": "🫧"
       },
       {
@@ -712,8 +666,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["cleanse scalp as appropriate for the style", "rinse carefully"],
-        "recovery_steps": ["cleanse scalp as appropriate for the style"],
         "symbol": "🫧"
       },
       {
@@ -737,8 +689,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["shampoo scalp", "condition and detangle"],
-        "recovery_steps": ["shampoo scalp"],
         "symbol": "🫧"
       }
     ],
@@ -772,8 +722,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": ["trim or schedule haircut if needed"],
-        "low_energy_steps": ["assess hair ends"],
-        "recovery_steps": ["assess hair ends"],
         "symbol": "✂️"
       }
     ],
@@ -807,8 +755,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["clean and dry natural lashes", "apply lash clusters"],
-        "recovery_steps": ["clean and dry natural lashes"],
         "symbol": "🎀"
       },
       {
@@ -826,8 +772,6 @@
         "start_time": null,
         "priority": 1,
         "optional_steps": [],
-        "low_energy_steps": ["gently cleanse lash line", "check clusters"],
-        "recovery_steps": ["gently cleanse lash line"],
         "symbol": "🎀"
       },
       {
@@ -845,8 +789,6 @@
         "start_time": null,
         "priority": 2,
         "optional_steps": [],
-        "low_energy_steps": ["gently cleanse lashes", "check lash line"],
-        "recovery_steps": ["gently cleanse lashes"],
         "symbol": "🎀"
       },
       {
@@ -868,8 +810,6 @@
         "start_time": null,
         "priority": 3,
         "optional_steps": ["safely remove remaining clusters if needed"],
-        "low_energy_steps": ["cleanse and dry natural lashes", "apply fresh clusters"],
-        "recovery_steps": ["cleanse and dry natural lashes"],
         "symbol": "🎀"
       },
       {
@@ -891,11 +831,6 @@
         "start_time": null,
         "priority": 4,
         "optional_steps": [],
-        "low_energy_steps": [
-          "safely remove clusters using appropriate remover",
-          "cleanse natural lashes"
-        ],
-        "recovery_steps": ["safely remove clusters using appropriate remover"],
         "symbol": "🎀"
       },
       {
@@ -913,8 +848,6 @@
         "start_time": null,
         "priority": 5,
         "optional_steps": [],
-        "low_energy_steps": ["gently cleanse lashes", "keep lashes bare"],
-        "recovery_steps": ["gently cleanse lashes"],
         "symbol": "🎀"
       }
     ],
@@ -948,8 +881,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["brush brows", "apply brow gel"],
-        "recovery_steps": ["brush brows"],
         "symbol": "🤎"
       }
     ],
@@ -983,8 +914,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": ["apply brow serum if used"],
-        "low_energy_steps": ["cleanse brows"],
-        "recovery_steps": ["cleanse brows"],
         "symbol": "🌙"
       }
     ],
@@ -1020,8 +949,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": ["tint brows if appropriate"],
-        "low_energy_steps": ["assess brow shape", "shape and remove stray hairs"],
-        "recovery_steps": ["assess brow shape"],
         "symbol": "🪞"
       }
     ],
@@ -1055,8 +982,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": ["laminate brows or attend appointment if appropriate"],
-        "low_energy_steps": ["assess brow condition"],
-        "recovery_steps": ["assess brow condition"],
         "symbol": "🎀"
       }
     ],
@@ -1095,8 +1020,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["cleanse nails with nail brush", "apply cuticle oil"],
-        "recovery_steps": ["cleanse nails with nail brush"],
         "symbol": "🌷"
       }
     ],
@@ -1138,8 +1061,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["safely remove press-ons", "use adhesive-compatible removal method"],
-        "recovery_steps": ["safely remove press-ons"],
         "symbol": "💅"
       },
       {
@@ -1164,8 +1085,6 @@
         "start_time": null,
         "priority": 1,
         "optional_steps": [],
-        "low_energy_steps": ["inspect natural nails", "apply cuticle oil"],
-        "recovery_steps": ["inspect natural nails"],
         "symbol": "💅"
       },
       {
@@ -1193,8 +1112,6 @@
         "start_time": null,
         "priority": 2,
         "optional_steps": ["trim nails if needed"],
-        "low_energy_steps": ["shape with fine-grit glass file", "use cuticle remover as directed"],
-        "recovery_steps": ["shape with fine-grit glass file"],
         "symbol": "💅"
       }
     ],
@@ -1233,8 +1150,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["cleanse feet and toenails", "dry feet thoroughly"],
-        "recovery_steps": ["cleanse feet and toenails"],
         "symbol": "🧦"
       }
     ],
@@ -1280,8 +1195,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["remove old polish", "trim and file toenails straight across"],
-        "recovery_steps": ["remove old polish"],
         "symbol": "🤍"
       }
     ],
@@ -1321,8 +1234,6 @@
         "start_time": "07:30",
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["drink water", "get dressed for class", "full-body strength"],
-        "recovery_steps": ["drink water"],
         "symbol": "🏋🏽‍♀️"
       },
       {
@@ -1346,8 +1257,6 @@
         "start_time": "07:00",
         "priority": 1,
         "optional_steps": [],
-        "low_energy_steps": ["drink water", "get dressed for class", "reformer pilates"],
-        "recovery_steps": ["drink water"],
         "symbol": "🏋🏽‍♀️"
       },
       {
@@ -1371,8 +1280,6 @@
         "start_time": "08:00",
         "priority": 2,
         "optional_steps": [],
-        "low_energy_steps": ["drink water", "get dressed for class", "full-body deep stretch"],
-        "recovery_steps": ["drink water"],
         "symbol": "🏋🏽‍♀️"
       },
       {
@@ -1396,8 +1303,6 @@
         "start_time": null,
         "priority": 3,
         "optional_steps": [],
-        "low_energy_steps": ["drink water", "get dressed for class", "candlelit vinyasa"],
-        "recovery_steps": ["drink water"],
         "symbol": "🏋🏽‍♀️"
       },
       {
@@ -1420,12 +1325,6 @@
         "start_time": null,
         "priority": 4,
         "optional_steps": [],
-        "low_energy_steps": [
-          "drink water",
-          "gentle lower-body stretches",
-          "back and shoulder stretches"
-        ],
-        "recovery_steps": ["gentle lower-body stretches"],
         "symbol": "🧘🏽‍♀️"
       },
       {
@@ -1443,8 +1342,6 @@
         "start_time": null,
         "priority": 5,
         "optional_steps": [],
-        "low_energy_steps": ["rest and recover"],
-        "recovery_steps": ["rest and recover"],
         "symbol": "🏋🏽‍♀️"
       }
     ],
@@ -1483,8 +1380,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["grab a small snack", "drink water"],
-        "recovery_steps": ["grab a small snack"],
         "symbol": "🍓"
       }
     ],
@@ -1522,8 +1417,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["gentle lower-body stretches", "back and shoulder stretches"],
-        "recovery_steps": ["gentle lower-body stretches"],
         "symbol": "🧘🏽‍♀️"
       }
     ],
@@ -1557,8 +1450,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["eat breakfast", "pack lunch for work"],
-        "recovery_steps": ["eat breakfast"],
         "symbol": "🥪"
       }
     ],
@@ -1599,8 +1490,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["log meals and snacks", "review calorie intake"],
-        "recovery_steps": ["log meals and snacks"],
         "symbol": "🍎"
       }
     ],
@@ -1641,8 +1530,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["check fridge, freezer and pantry", "choose meals for upcoming week"],
-        "recovery_steps": ["check fridge, freezer and pantry"],
         "symbol": "🛒"
       }
     ],
@@ -1682,8 +1569,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["prepare fruit", "prepare vegetables"],
-        "recovery_steps": ["prepare fruit"],
         "symbol": "🥗"
       }
     ],
@@ -1722,8 +1607,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["choose a new recipe", "try the recipe"],
-        "recovery_steps": ["choose a new recipe"],
         "symbol": "🍳"
       }
     ],
@@ -1757,8 +1640,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["meditate", "check in with how i'm feeling"],
-        "recovery_steps": ["meditate"],
         "symbol": "☀️"
       }
     ],
@@ -1792,8 +1673,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["write in commonplace journal", "record daily mood"],
-        "recovery_steps": ["write in commonplace journal"],
         "symbol": "📓"
       }
     ],
@@ -1827,8 +1706,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["capture or choose a photo", "add photo to lifeos"],
-        "recovery_steps": ["capture or choose a photo"],
         "symbol": "📸"
       }
     ],
@@ -1866,8 +1743,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["open paper by wetransfer", "add photos, drawings or memories"],
-        "recovery_steps": ["open paper by wetransfer"],
         "symbol": "🎨"
       }
     ],
@@ -1901,8 +1776,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["read for 15 minutes"],
-        "recovery_steps": ["read for 15 minutes"],
         "symbol": "📖"
       }
     ],
@@ -1936,8 +1809,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["watch a movie", "log movie"],
-        "recovery_steps": ["watch a movie"],
         "symbol": "🍿"
       }
     ],
@@ -1971,8 +1842,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["reach out to someone", "make or confirm a social plan"],
-        "recovery_steps": ["reach out to someone"],
         "symbol": "💌"
       }
     ],
@@ -2012,8 +1881,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["do laundry", "change bedding"],
-        "recovery_steps": ["do laundry"],
         "symbol": "🧹"
       }
     ],
@@ -2058,8 +1925,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["deep clean bathroom", "deep clean kitchen and appliances"],
-        "recovery_steps": ["deep clean bathroom"],
         "symbol": "🏠"
       }
     ],
@@ -2103,8 +1968,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["review previous month's goals", "review savings progress"],
-        "recovery_steps": ["review previous month's goals"],
         "symbol": "💸"
       }
     ],
@@ -2143,8 +2006,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["study current subject", "practice a skill"],
-        "recovery_steps": ["study current subject"],
         "symbol": "🪴"
       }
     ],
@@ -2186,8 +2047,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["review previous quarter's goals", "review savings progress"],
-        "recovery_steps": ["review previous quarter's goals"],
         "symbol": "🌷"
       }
     ],
@@ -2234,8 +2093,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["set annual savings goals", "set investment goals"],
-        "recovery_steps": ["set annual savings goals"],
         "symbol": "✨"
       }
     ],
@@ -2269,8 +2126,6 @@
         "start_time": null,
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["follow prescribed lash serum instructions"],
-        "recovery_steps": ["follow prescribed lash serum instructions"],
         "symbol": "🌱"
       }
     ],

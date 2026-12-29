@@ -122,3 +122,28 @@ Validation: all 124 tests pass, including 10 feedback tests covering SSR, gestur
 Sound refinement: routine navigation, opening/closing controls, selects and undo taps are now silent by default; their optional touch feedback remains. Checkoff bubble pops and completion chimes remain enabled. The sound-enable preview uses the checkoff pop. All 10 feedback tests and typecheck pass, including a regression check for silent navigation/disclosures.
 
 Softer navigation feedback: restored opening/closing/navigation sounds using a new 180 ms bubble-pop edit of the existing checkoff effect. Lower pitch, a low-pass filter, reduced gain and a gentle fade make it softer than the original click. Checkoff/completion assets are unchanged. The versioned tap-v2 asset and PWA cache v5 deliver the new sound to installed apps. All 10 feedback tests and typecheck pass.
+
+## Follow-up: launch into Today
+
+- The root URL redirects to Today; the installed app start URL, Today shortcut and sign-in/signup destination also use `/today`. The manifest ID stays unchanged. The Home dashboard remains available at `/home`, and saved navigation entries pointing to the old Home URL resolve to the new dashboard path without changing the chosen menu items.
+- Removed Today’s automation explanation and nutrition/photo-calendar/journal shortcut links. Existing routine tools and configurable bottom navigation remain; no nutrition item was added.
+- Updated the PWA cache and included Today in the offline shell. Production build and typecheck pass; lint has no errors and the same four existing warnings.
+
+## Follow-up: mobile routine editing and consistent navigation
+
+- Routine list rows now fill the available width with consistent minimum height. Zero minimum widths on their flex containers, recurrence fieldsets and shared text inputs let long labels shrink instead of widening the page.
+- Schedule previews use two columns on narrow phones, expanding with available screen sizes. Schedule/time fields stack on mobile. Legacy 28-day grids retain usable cell widths inside their own horizontal scroll area.
+- Legacy day-variant menus now render in a body portal, avoiding clipping and fixed-position containment from blurred cards. Their placement chooses available space above/below the selected cell, clamps to the viewport and closes on page scroll/resize. Options use 44 px minimum tap targets.
+- The shared bottom bar has an explicit viewport-relative width and 64 px height across every route. Links, More and Settings have 44 px minimum touch targets. More has a consistent 224 px panel width with viewport constraints and internal scrolling for short screens. Existing selected navigation items and brow habit definitions are unchanged.
+
+Validation: production build, typecheck and all 124 existing tests pass; lint has zero errors and the same four existing warnings. Signed-in mobile visual verification could not be completed: browser attachment requires an unavailable network policy, and native Chrome screenshots returned a blank image.
+
+Day-part icon consistency: Today and Edit routines now share one icon component (sunrise, sun, sparkles, sunset, moon). Edit filters use icon-only controls in the same order, with accessible names/tooltips and pressed states; All remains labeled. The editor’s When choices reuse those icons, and the former Other label is shown as midday. Existing stored day-part values and filtering behavior are preserved. Typecheck/build pass; lint has no errors and the same four existing warnings.
+
+## Follow-up: remove routine intensity
+
+- Removed Today’s intensity control, its daily state/read/write path and all intensity props. Completing a habit checks off its entire variant; required-step rollups always use the full list minus explicitly optional steps.
+- Removed reduced-routine and recovery-accessibility controls from the editor, reduced-step definitions from new seeds, and reduced-step mutations from the movement upgrade. Completion RPC calls use the existing full-routine default.
+- Derived completion signals no longer read daily intensity or recalculate saved completions using old mode metadata. Historical completion rows remain intact. Existing database columns/old payload keys are retained for compatibility but are not used to change habit requirements; no migration or data deletion is needed. Optional steps, individual skips, wellness and genuine rest/recovery movement variants remain available.
+
+Validation: all 125 tests, typecheck and production build pass. Lint has no errors and the same four existing warnings. Regression coverage verifies legacy mode metadata cannot reduce requirements or mark partially logged routines complete, while historical completions are preserved.

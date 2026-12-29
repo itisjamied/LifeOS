@@ -20,7 +20,7 @@ export function HabitSettings({ full, onChange }: { full: FullTask; onChange: ()
         value={draft.recurrence as HabitRule | null}
         onChange={(r) => setDraft({ ...draft, recurrence: r as unknown as Json })}
       />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="calendar-field">
           category
           <input
@@ -63,14 +63,6 @@ export function HabitSettings({ full, onChange }: { full: FullTask; onChange: ()
       <label className="flex gap-2 text-sm">
         <input
           type="checkbox"
-          checked={draft.essential}
-          onChange={(e) => setDraft({ ...draft, essential: e.target.checked })}
-        />
-        keep accessible in recovery mode
-      </label>
-      <label className="flex gap-2 text-sm">
-        <input
-          type="checkbox"
           checked={draft.enabled}
           onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
         />
@@ -99,7 +91,6 @@ export function HabitSettings({ full, onChange }: { full: FullTask; onChange: ()
                 duration_minutes: draft.duration_minutes,
                 start_time: draft.start_time,
                 show_on_calendar: draft.show_on_calendar,
-                essential: draft.essential,
                 enabled: draft.enabled,
               })
               .eq("id", draft.id);
@@ -127,13 +118,13 @@ export function VariantSettings({
 }) {
   return (
     <details className="my-3 space-y-3">
-      <summary className="cursor-pointer text-xs">schedule, duration & reduced routines</summary>
+      <summary className="cursor-pointer text-xs">schedule, duration & optional steps</summary>
       <RecurrenceEditor
         legacy
         value={variant.recurrence as HabitRule | null}
         onChange={(r) => onUpdate({ recurrence: r as unknown as Json })}
       />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="calendar-field">
           minutes
           <input
@@ -177,7 +168,7 @@ export function VariantSettings({
           onBlur={(e) => onUpdate({ description: e.target.value })}
         />
       </label>
-      {(["optional_steps", "low_energy_steps", "recovery_steps"] as const).map((field) => (
+      {(["optional_steps"] as const).map((field) => (
         <label key={field} className="calendar-field">
           {field.replaceAll("_", " ")} (one existing step per line)
           <textarea

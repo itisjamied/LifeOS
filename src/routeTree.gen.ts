@@ -16,6 +16,7 @@ import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as NutritionRouteImport } from './routes/nutrition'
 import { Route as ManageRouteImport } from './routes/manage'
 import { Route as JournalRouteImport } from './routes/journal'
+import { Route as HomeRouteImport } from './routes/home'
 import { Route as GridRouteImport } from './routes/grid'
 import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as CalendarRouteImport } from './routes/calendar'
@@ -57,6 +58,11 @@ const ManageRoute = ManageRouteImport.update({
 const JournalRoute = JournalRouteImport.update({
   id: '/journal',
   path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomeRoute = HomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GridRoute = GridRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
   '/grid': typeof GridRoute
+  '/home': typeof HomeRoute
   '/journal': typeof JournalRoute
   '/manage': typeof ManageRoute
   '/nutrition': typeof NutritionRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
   '/grid': typeof GridRoute
+  '/home': typeof HomeRoute
   '/journal': typeof JournalRoute
   '/manage': typeof ManageRoute
   '/nutrition': typeof NutritionRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
   '/grid': typeof GridRoute
+  '/home': typeof HomeRoute
   '/journal': typeof JournalRoute
   '/manage': typeof ManageRoute
   '/nutrition': typeof NutritionRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/goals'
     | '/grid'
+    | '/home'
     | '/journal'
     | '/manage'
     | '/nutrition'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/goals'
     | '/grid'
+    | '/home'
     | '/journal'
     | '/manage'
     | '/nutrition'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/goals'
     | '/grid'
+    | '/home'
     | '/journal'
     | '/manage'
     | '/nutrition'
@@ -201,6 +213,7 @@ export interface RootRouteChildren {
   CalendarRoute: typeof CalendarRoute
   GoalsRoute: typeof GoalsRoute
   GridRoute: typeof GridRoute
+  HomeRoute: typeof HomeRoute
   JournalRoute: typeof JournalRoute
   ManageRoute: typeof ManageRoute
   NutritionRoute: typeof NutritionRoute
@@ -263,6 +276,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/home': {
+      id: '/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/grid': {
       id: '/grid'
       path: '/grid'
@@ -321,6 +341,7 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarRoute: CalendarRoute,
   GoalsRoute: GoalsRoute,
   GridRoute: GridRoute,
+  HomeRoute: HomeRoute,
   JournalRoute: JournalRoute,
   ManageRoute: ManageRoute,
   NutritionRoute: NutritionRoute,

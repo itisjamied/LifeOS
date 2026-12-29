@@ -8,7 +8,7 @@ export function HabitSchedulePreview({ full }: { full: FullTask }) {
   const today = format(new Date(), "yyyy-MM-dd");
   const [from, setFrom] = useState(start && start > today ? start : today);
   return (
-    <section className="surface mb-5 space-y-3 p-4">
+    <section className="surface mb-5 w-full min-w-0 space-y-3 p-4">
       <h2>🗓️ scheduled dates</h2>
       <p className="text-xs text-muted-foreground">
         this routine uses recurrence rules. its dates are generated automatically; you do not need
@@ -34,7 +34,7 @@ export function HabitSchedulePreview({ full }: { full: FullTask }) {
           }}
         />
       </label>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+      <div className="grid min-w-0 grid-cols-2 gap-2 min-[400px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7">
         {Array.from({ length: 28 }, (_, i) => {
           const date = addDays(parseISO(from), i),
             key = format(date, "yyyy-MM-dd");
@@ -42,10 +42,10 @@ export function HabitSchedulePreview({ full }: { full: FullTask }) {
           return (
             <div
               key={key}
-              className={`rounded-lg border border-border p-2 text-xs ${o ? "bg-primary/10" : "text-muted-foreground"}`}
+              className={`min-w-0 rounded-lg border border-border p-2 text-xs ${o ? "bg-primary/10" : "text-muted-foreground"}`}
             >
-              <p>{format(date, "EEE M/d")}</p>
-              <p className="mt-1 break-words">{o?.variant.label ?? "—"}</p>
+              <p className="whitespace-nowrap">{format(date, "EEE M/d")}</p>
+              <p className="mt-1 [overflow-wrap:anywhere]">{o?.variant.label ?? "—"}</p>
             </div>
           );
         })}

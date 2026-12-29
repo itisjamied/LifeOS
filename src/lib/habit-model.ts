@@ -9,7 +9,6 @@ export type RoutineTransition = {
   warmupFrom: string;
   warmupThrough: string;
 };
-export type Intensity = "full" | "low" | "recovery";
 export type HabitOverride = {
   taskId: string;
   originalDate: string;
@@ -35,17 +34,12 @@ export type HabitOccurrence = {
 export function stringSteps(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((s): s is string => typeof s === "string") : [];
 }
-export function requiredSteps(variant: VariantRow, intensity: Intensity = "full") {
-  const mode =
-    intensity === "low"
-      ? stringSteps(variant.low_energy_steps)
-      : intensity === "recovery"
-        ? stringSteps(variant.recovery_steps)
-        : [];
-  return (mode.length ? mode : stringSteps(variant.steps)).filter(
-    (s) => !stringSteps(variant.optional_steps).includes(s),
+export function requiredSteps(variant: VariantRow) {
+  return stringSteps(variant.steps).filter(
+    (step) => !stringSteps(variant.optional_steps).includes(step),
   );
 }
+
 function ruleFor(value: unknown): HabitRule | null {
   return value && typeof value === "object" && "frequency" in value && "start" in value
     ? (value as HabitRule)

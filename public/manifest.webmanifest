@@ -3,7 +3,7 @@
   "name": "LifeOS",
   "short_name": "LifeOS",
   "description": "A mobile-first personal system for routines, goals, and journaling.",
-  "start_url": "/",
+  "start_url": "/today",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -34,7 +34,7 @@
     {
       "name": "Today",
       "short_name": "Today",
-      "url": "/",
+      "url": "/today",
       "icons": [{ "src": "/app-icon-192.png", "sizes": "192x192" }]
     },
     {

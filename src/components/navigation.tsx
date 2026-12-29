@@ -5,7 +5,7 @@ import { records, putRecord, reportError } from "@/lib/lifeos-data";
 import { toast } from "sonner";
 
 const ITEMS = [
-  ["/", "🏡 home"],
+  ["/home", "🏡 home"],
   ["/today", "🌷 today"],
   ["/calendar", "🗓️ calendar"],
   ["/nutrition", "🍓 nutrition"],
@@ -20,7 +20,7 @@ const ITEMS = [
 type Layout = { top: string[]; bottom: string[] };
 const DEFAULT: Layout = {
   top: ["/today", "/calendar", "/nutrition", "/goals"],
-  bottom: ["/", "/today", "/goals", "/journal", "/calendar"],
+  bottom: ["/home", "/today", "/goals", "/journal", "/calendar"],
 };
 const Ctx = createContext<{
   layout: Layout;
@@ -42,8 +42,12 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
             const saved = rows.find((r) => r.key === "navigation")?.payload;
             if (saved)
               setLayout({
-                top: saved.top.filter((p) => ITEMS.some((i) => i[0] === p)),
-                bottom: saved.bottom.filter((p) => ITEMS.some((i) => i[0] === p)),
+                top: saved.top
+                  .map((p) => (p === "/" ? "/home" : p))
+                  .filter((p) => ITEMS.some((i) => i[0] === p)),
+                bottom: saved.bottom
+                  .map((p) => (p === "/" ? "/home" : p))
+                  .filter((p) => ITEMS.some((i) => i[0] === p)),
               });
             setReady(true);
           }
@@ -78,7 +82,7 @@ export function AppNavigation({ position }: { position: "top" | "bottom" }) {
       aria-label={`${position} navigation`}
       className={
         position === "bottom"
-          ? "fixed inset-x-2 bottom-4 z-40 mx-auto flex max-w-2xl items-center gap-1 rounded-full border border-border bg-card/95 p-2 shadow-xl backdrop-blur"
+          ? "fixed inset-x-0 z-40 mx-auto flex h-16 w-[calc(100%-1rem)] max-w-2xl items-center gap-1 rounded-full border border-border bg-card/95 p-2 shadow-xl backdrop-blur"
           : "mx-auto flex max-w-6xl items-center gap-2 px-5 pt-3"
       }
       style={
@@ -93,25 +97,35 @@ export function AppNavigation({ position }: { position: "top" | "bottom" }) {
               key={path}
               to={path}
               activeProps={{ className: "bg-primary/15 text-primary" }}
-              className="shrink-0 rounded-full px-3 py-2 text-xs text-muted-foreground"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 py-2 text-xs text-muted-foreground"
             >
               {ITEMS.find((i) => i[0] === path)?.[1]}
             </Link>
           ))}
       </div>
       <details className="relative shrink-0">
-        <summary className="cursor-pointer rounded-full px-2 py-2 text-xs">more</summary>
+        <summary className="flex min-h-11 min-w-14 cursor-pointer list-none items-center justify-center rounded-full px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
+          more
+        </summary>
         <div
-          className={`absolute right-0 z-50 w-48 rounded-xl border border-border bg-card p-2 shadow-xl ${position === "bottom" ? "bottom-12" : "top-10"}`}
+          className={`absolute right-0 z-50 max-h-[calc(100dvh-8rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-2 shadow-xl ${position === "bottom" ? "bottom-[calc(100%+0.75rem)]" : "top-[calc(100%+0.75rem)]"}`}
         >
           {ITEMS.map(([path, label]) => (
-            <Link key={path} to={path} className="block rounded-lg p-2 text-xs hover:bg-muted">
+            <Link
+              key={path}
+              to={path}
+              className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm hover:bg-muted"
+            >
               {label}
             </Link>
           ))}
         </div>
       </details>
-      <Link to="/settings" aria-label="settings" className="rounded-full p-2 text-sm">
+      <Link
+        to="/settings"
+        aria-label="settings"
+        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-sm"
+      >
         🧭
       </Link>
     </nav>

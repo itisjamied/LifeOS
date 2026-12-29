@@ -105,7 +105,7 @@ export function HabitOccurrenceDialog({
             <option value="future">this and future occurrences</option>
           </select>
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="calendar-field">
             date
             <input
@@ -184,7 +184,6 @@ export function HabitOccurrenceDialog({
                   omitted: [],
                   is_done: !done,
                   is_skipped: false,
-                  intensity: "full",
                 });
                 if (error) throw error;
               })

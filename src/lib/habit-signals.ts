@@ -1,13 +1,11 @@
-import { addDays, parseISO } from "date-fns";
 import type { CompletionRow, FullTask } from "./routine-data";
-import { habitDate, habitOnDate, requiredSteps, stringSteps, type Intensity } from "./habit-model";
+import { habitOnDate, requiredSteps, stringSteps } from "./habit-model";
 export type DaySignals = {
   date: string;
   foodLogged: boolean;
   waterMl: number | null;
   waterTarget: number;
   photo: boolean;
-  intensity?: Intensity;
 };
 /** Read-time projection from actual logs. A manually saved completion overrides automation. */
 export function derivedCompletions(
@@ -16,25 +14,7 @@ export function derivedCompletions(
   signals: DaySignals[],
   legacyStart: string,
 ): CompletionRow[] {
-  const out = rows.map((c) => {
-    if (!c.done || !c.routine_intensity || c.routine_intensity === "full") return c;
-    const ft = routine.find((ft) => ft.task.id === c.task_id);
-    if (!ft) return c;
-    const signal = signals.find(
-      (s) => habitOnDate(ft, s.date, legacyStart)?.originalDate === c.date,
-    );
-    if (!signal) return c;
-    const o = habitOnDate(ft, signal.date, legacyStart);
-    if (!o) return c;
-    const completed = stringSteps(c.completed_steps),
-      skipped = stringSteps(c.skipped_steps);
-    return {
-      ...c,
-      done: requiredSteps(o.variant, signal.intensity ?? "full").every(
-        (step) => completed.includes(step) || skipped.includes(step),
-      ),
-    };
-  });
+  const out = [...rows];
   for (const s of signals)
     for (const ft of routine) {
       const o = habitOnDate(ft, s.date, legacyStart);
@@ -50,7 +30,7 @@ export function derivedCompletions(
           (s.photo && ["capture or choose a photo", "add photo to lifeos"].includes(step)),
       );
       if (!completed.length) continue;
-      const required = requiredSteps(o.variant, s.intensity ?? "full");
+      const required = requiredSteps(o.variant);
       out.push({
         id: `derived:${o.key}`,
         user_id: ft.task.user_id,

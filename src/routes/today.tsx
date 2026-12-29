@@ -1,3 +1,4 @@
+import { HabitPeriodIcon } from "@/components/habit-period-icon";
 import { playFeedback } from "@/lib/interaction-feedback";
 import {
   HABIT_PERIODS,
@@ -7,14 +8,9 @@ import {
   type HabitPeriod,
 } from "@/lib/habit-flow";
 import { habitScheduleStart, isWarmupDate } from "@/lib/habit-model";
-import {
-  habitOnDate,
-  requiredSteps,
-  type Intensity,
-  type HabitOccurrence,
-} from "@/lib/habit-model";
+import { habitOnDate, requiredSteps, type HabitOccurrence } from "@/lib/habit-model";
 import { HabitOccurrenceDialog } from "@/components/habit-occurrence-dialog";
-import { records, putRecord, reportError } from "@/lib/lifeos-data";
+import { reportError } from "@/lib/lifeos-data";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -41,10 +37,6 @@ import {
   Plus,
   Pencil,
   Sparkles,
-  Sunrise,
-  Sun,
-  Sunset,
-  Moon,
   CheckCheck,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -79,8 +71,6 @@ function TodayPage() {
   const [routine, setRoutine] = useState<FullTask[] | null>(null);
   const [completions, setCompletions] = useState<CompletionRow[]>([]);
   const [scheduleStart, setScheduleStart] = useState<Date | null>(null);
-  const [intensity, setIntensity] = useState<Intensity>("full");
-  const [intensitySaving, setIntensitySaving] = useState(false);
   const [editOccurrence, setEditOccurrence] = useState<HabitOccurrence | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(true);
@@ -138,19 +128,6 @@ function TodayPage() {
       active = false;
     };
   }, [user, viewDateStr, refresh, routine, scheduleStart]);
-
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
-    records<{ intensity?: Intensity }>(user.id, "day", viewDateStr, viewDateStr)
-      .then((rows) => {
-        if (active) setIntensity(rows[0]?.payload.intensity ?? "full");
-      })
-      .catch((e) => toast.error(reportError(e)));
-    return () => {
-      active = false;
-    };
-  }, [user, viewDateStr]);
 
   const day = useMemo(() => {
     const transition = routine?.[0]?.transition;
@@ -258,7 +235,6 @@ function TodayPage() {
         user_id: user.id,
         task_id: taskId,
         date: occurrenceDate,
-        routine_intensity: intensity,
         completed_steps: completedSteps,
         skipped_steps: skippedSteps,
         done,
@@ -272,7 +248,6 @@ function TodayPage() {
       user_id: user.id,
       task_id: taskId,
       date: occurrenceDate,
-      routine_intensity: intensity,
       completed_steps: completedSteps,
       skipped_steps: skippedSteps,
       done,
@@ -288,7 +263,6 @@ function TodayPage() {
         omitted: skippedSteps,
         is_done: done,
         is_skipped: skipped,
-        intensity,
       })
       .single();
     if (error) {
@@ -403,7 +377,7 @@ function TodayPage() {
         completedSteps,
         skippedSteps,
         allSteps,
-        requiredSteps(todaysTasks.find((t) => t.task.id === taskId)!.variant, intensity),
+        requiredSteps(todaysTasks.find((t) => t.task.id === taskId)!.variant),
       ),
     });
   }
@@ -416,11 +390,7 @@ function TodayPage() {
     try {
       const saved = await saveCompletionState({
         taskId,
-        completedSteps: done
-          ? intensity === "full"
-            ? allSteps
-            : requiredSteps(todaysTasks.find((t) => t.task.id === taskId)!.variant, intensity)
-          : [],
+        completedSteps: done ? allSteps : [],
         skippedSteps: [],
         done,
         skipped: false,
@@ -451,7 +421,7 @@ function TodayPage() {
         completedSteps,
         skippedSteps,
         allSteps,
-        requiredSteps(todaysTasks.find((t) => t.task.id === taskId)!.variant, intensity),
+        requiredSteps(todaysTasks.find((t) => t.task.id === taskId)!.variant),
       ),
     });
   }
@@ -529,59 +499,6 @@ function TodayPage() {
           </button>
         </div>
       )}
-      <fieldset className="mx-auto mb-4 w-full max-w-xs">
-        <legend className="mx-auto mb-1.5 text-xs font-medium text-muted-foreground">
-          Intensity
-        </legend>
-        <div className="relative grid grid-cols-3 rounded-full bg-muted p-1">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-1 top-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-card shadow-sm transition-transform duration-200 motion-reduce:transition-none"
-            style={{
-              transform: `translateX(${["recovery", "low", "full"].indexOf(intensity) * 100}%)`,
-              left: "0.25rem",
-            }}
-          />
-          {(
-            [
-              ["recovery", "Recovery"],
-              ["low", "Low"],
-              ["full", "Full"],
-            ] as const
-          ).map(([value, label]) => (
-            <label key={value} className="relative cursor-pointer text-center">
-              <input
-                type="radio"
-                name="routine-intensity"
-                value={value}
-                checked={intensity === value}
-                disabled={intensitySaving}
-                className="peer sr-only"
-                onChange={async () => {
-                  setIntensitySaving(true);
-                  try {
-                    await putRecord(
-                      user!.id,
-                      "day",
-                      viewDateStr,
-                      { intensity: value },
-                      viewDateStr,
-                    );
-                    setIntensity(value);
-                  } catch (e) {
-                    toast.error(reportError(e));
-                  } finally {
-                    setIntensitySaving(false);
-                  }
-                }}
-              />
-              <span className="block rounded-full px-3 py-2 text-xs font-bold text-muted-foreground peer-checked:text-foreground peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary peer-disabled:opacity-60">
-                {label}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <TimeStrip
         active={timeFilter}
         onSelect={(next) => {
@@ -605,7 +522,7 @@ function TodayPage() {
             (period) => (
               <Section
                 key={period}
-                icon={<PeriodIcon period={period} />}
+                icon={<HabitPeriodIcon period={period} />}
                 title={HABIT_PERIOD_LABELS[period]}
                 tasks={groups[period]}
                 openTask={openTask}
@@ -614,7 +531,6 @@ function TodayPage() {
                 onToggleTaskDone={toggleTaskDone}
                 onSkipStep={toggleSkipStep}
                 onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
-                intensity={intensity}
                 onEditOccurrence={setEditOccurrence}
                 disabled={isFuture}
               />
@@ -623,15 +539,6 @@ function TodayPage() {
         </>
       )}
 
-      <p className="mb-3 text-xs text-muted-foreground">
-        meal logs, hydration goals and daily photos can fill related steps automatically. saving a
-        manual completion overrides automation for that habit occurrence.
-      </p>
-      <div className="mb-4 flex gap-3 text-xs underline">
-        <Link to="/nutrition">🍓 nutrition</Link>
-        <Link to="/calendar">📸 photo calendar</Link>
-        <Link to="/journal">📓 journal</Link>
-      </div>
       <RoutineTools />
       {editOccurrence && user && (
         <HabitOccurrenceDialog
@@ -713,19 +620,6 @@ function EmptyRoutineState({ title, detail }: { title: string; detail: string })
   );
 }
 
-const PERIOD_ICONS = {
-  morning: Sunrise,
-  midday: Sun,
-  flexible: Sparkles,
-  evening: Sunset,
-  night: Moon,
-};
-
-function PeriodIcon({ period }: { period: HabitPeriod }) {
-  const Icon = PERIOD_ICONS[period];
-  return <Icon className="h-[18px] w-[18px]" aria-hidden="true" />;
-}
-
 function TimeStrip({
   active,
   counts,
@@ -740,7 +634,7 @@ function TimeStrip({
   const items = HABIT_PERIODS.map((key) => ({
     key,
     label: HABIT_PERIOD_LABELS[key],
-    icon: <PeriodIcon period={key} />,
+    icon: <HabitPeriodIcon period={key} />,
   }));
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
 
@@ -883,7 +777,6 @@ function Section({
   onSkipStep,
   onOpenDetails,
   disabled,
-  intensity,
   onEditOccurrence,
 }: {
   icon: React.ReactNode;
@@ -896,7 +789,6 @@ function Section({
   onSkipStep: (taskId: string, step: string, allSteps: string[]) => void;
   onOpenDetails: (taskId: string) => void;
   disabled?: boolean;
-  intensity: Intensity;
   onEditOccurrence: (o: HabitOccurrence) => void;
 }) {
   const longPressTimerRef = useRef<number | null>(null);
@@ -946,7 +838,7 @@ function Section({
         {tasks.map(({ task, variant, completion, occurrence }) => {
           const presentation = habitPresentation(task.name, variant.symbol);
           const steps = (variant.steps as string[]) ?? [];
-          const required = requiredSteps(variant, intensity);
+          const required = requiredSteps(variant);
           const { completedSteps: done, skippedSteps } = completionStepState(completion, steps);
           const isDone = !!completion?.done;
           const isSkipped = !!completion?.skipped;
@@ -1028,7 +920,6 @@ function Section({
                     <span className="block text-xs text-muted-foreground">
                       {variant.label}
                       {occurrence.duration !== null ? ` · ${occurrence.duration} min` : ""}
-                      {intensity !== "full" ? ` · ${required.length} required` : ""}
                     </span>
                   </span>
                 </button>

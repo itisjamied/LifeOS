@@ -12,7 +12,7 @@ export function RecurrenceEditor({
   const rule = value ?? defaultRule();
   const update = (patch: Partial<HabitRule>) => onChange({ ...rule, ...patch });
   return (
-    <fieldset className="space-y-3 rounded-xl border border-border p-3">
+    <fieldset className="min-w-0 space-y-3 rounded-xl border border-border p-3">
       <legend className="px-1 text-sm">🗓️ recurrence</legend>
       <label className="calendar-field">
         repeat
@@ -45,7 +45,7 @@ export function RecurrenceEditor({
       </label>
       {value && (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="calendar-field">
               start date
               <input
@@ -157,7 +157,7 @@ export function RecurrenceEditor({
                 </select>
               </label>
               {rule.ordinal ? (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="calendar-field">
                     occurrence
                     <select

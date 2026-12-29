@@ -1,3 +1,5 @@
+import { HabitPeriodIcon } from "@/components/habit-period-icon";
+import { HABIT_PERIOD_LABELS, type HabitPeriod } from "@/lib/habit-flow";
 import { format } from "date-fns";
 import { HabitSchedulePreview } from "@/components/habit-schedule-preview";
 import { HabitSettings, VariantSettings } from "@/components/habit-settings";
@@ -11,6 +13,7 @@ import {
 import { validateRepeatRule } from "@/lib/calendar-model";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRoutine, type FullTask, type VariantRow } from "@/lib/routine-data";
@@ -33,9 +36,6 @@ import {
   Plus,
   Trash2,
   Sparkles,
-  Sun,
-  Moon,
-  CircleDashed,
   ChevronLeft,
   ChevronUp,
   ChevronDown,
@@ -55,13 +55,19 @@ export const Route = createFileRoute("/manage")({
   component: ManagePage,
 });
 
-const TIME_OPTIONS: { value: string; label: string; icon: React.ReactNode }[] = [
-  { value: "am", label: "Morning", icon: <Sun className="h-3.5 w-3.5" /> },
-  { value: "pm", label: "Evening", icon: <Moon className="h-3.5 w-3.5" /> },
-  { value: "night", label: "Night", icon: <Moon className="h-3.5 w-3.5" /> },
-  { value: "any", label: "Anytime", icon: <Sparkles className="h-3.5 w-3.5" /> },
-  { value: "other", label: "Other", icon: <CircleDashed className="h-3.5 w-3.5" /> },
-];
+const TIME_OPTIONS = (
+  [
+    ["am", "morning"],
+    ["other", "midday"],
+    ["any", "flexible"],
+    ["pm", "evening"],
+    ["night", "night"],
+  ] as const satisfies readonly (readonly [string, HabitPeriod])[]
+).map(([value, period]) => ({
+  value,
+  label: HABIT_PERIOD_LABELS[period],
+  icon: <HabitPeriodIcon period={period} />,
+}));
 
 function moveItem<T>(items: T[], from: number, to: number): T[] {
   if (to < 0 || to >= items.length || from === to) return items;
@@ -204,36 +210,33 @@ function ManagePage() {
       {!reordering ? (
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1">
-            {(
-              [
-                { v: "all", label: "All" },
-                { v: "am", label: "Morning" },
-                { v: "any", label: "Anytime" },
-                { v: "pm", label: "Evening" },
-                { v: "night", label: "Night" },
-                { v: "other", label: "Other" },
-              ] as const
-            ).map((f) => (
+            {[{ value: "all" as const, label: "All", icon: null }, ...TIME_OPTIONS].map((f) => (
               <button
-                key={f.v}
+                key={f.value}
                 type="button"
-                onClick={() => setFilter(f.v)}
-                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-all ${
-                  filter === f.v
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                onClick={() => setFilter(f.value)}
+                title={f.label}
+                aria-label={f.label}
+                aria-pressed={filter === f.value}
+                className={`inline-flex h-9 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${f.value === "all" ? "min-w-12 px-3" : "w-9"} ${
+                  filter === f.value
+                    ? "bg-primary text-primary-foreground shadow-md"
+                    : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                {f.label}
+                {f.icon ?? f.label}
               </button>
             ))}
           </div>
           <button
             type="button"
             onClick={startReorder}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:w-auto sm:px-3"
+            aria-label="Reorder routines"
+            title="Reorder routines"
           >
-            <ArrowUpDown className="h-3.5 w-3.5" /> Reorder
+            <ArrowUpDown className="h-3.5 w-3.5" />{" "}
+            <span className="hidden sm:inline">Reorder</span>
           </button>
         </div>
       ) : (
@@ -258,7 +261,7 @@ function ManagePage() {
           include retired routines
         </label>
       )}
-      <ul className="space-y-2">
+      <ul className="w-full min-w-0 space-y-2">
         {visible.map((ft, idx) => {
           const variantCount = ft.variants.length;
           const scheduledDays = ft.schedule.filter((s) => s.variant_id).length;
@@ -270,13 +273,13 @@ function ManagePage() {
               onDragStart={() => reordering && onDragStart(idx)}
               onDragOver={(e) => reordering && onDragOver(e, idx)}
               onDragEnd={() => setDragIdx(null)}
-              className={`flex items-stretch gap-1.5 ${isDragging ? "opacity-50" : ""}`}
+              className={`flex w-full min-w-0 items-stretch gap-1.5 ${isDragging ? "opacity-50" : ""}`}
             >
               <button
                 type="button"
                 disabled={reordering}
                 onClick={() => setEditingTaskId(ft.task.id)}
-                className={`surface flex flex-1 items-center gap-3 px-4 py-3.5 text-left ${
+                className={`surface flex min-h-20 w-full min-w-0 flex-1 items-center gap-3 px-4 py-3.5 text-left ${
                   reordering ? "cursor-grab active:cursor-grabbing" : "surface-interactive"
                 }`}
               >
@@ -395,13 +398,27 @@ function TaskEditor({
   const [confirmDialog, setConfirmDialog] = useState<AppConfirmDialogConfig | null>(null);
   const [dayMenuPosition, setDayMenuPosition] = useState<{
     left: number;
-    bottom: number;
+    top: number;
     maxHeight: number;
     width: number;
   } | null>(null);
   const [vReordering, setVReordering] = useState(false);
   const [vDraft, setVDraft] = useState<VariantRow[] | null>(null);
   const [vDragIdx, setVDragIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (activeDay === null) return;
+    const close = () => {
+      setActiveDay(null);
+      setDayMenuPosition(null);
+    };
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, { passive: true });
+    return () => {
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close);
+    };
+  }, [activeDay]);
 
   const saveTaskMeta = async () => {
     const trimmed = name.trim();
@@ -441,9 +458,9 @@ function TaskEditor({
     }
     const current = variants.find((v) => v.id === id)!;
     const allowed = stringSteps(patch.steps ?? current.steps);
-    for (const key of ["optional_steps", "low_energy_steps", "recovery_steps"] as const) {
+    for (const key of ["optional_steps"] as const) {
       if (patch[key] && stringSteps(patch[key]).some((s) => !allowed.includes(s)))
-        return toast.error("use existing step names in reduced routines");
+        return toast.error("use existing step names for optional steps");
       if (patch.steps) patch[key] = stringSteps(current[key]).filter((s) => allowed.includes(s));
     }
 
@@ -528,8 +545,7 @@ function TaskEditor({
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
 
-    //set width for popup
-    const width = Math.min(176, Math.max(0, viewportWidth - viewportPadding * 2));
+    const width = Math.min(240, Math.max(0, viewportWidth - viewportPadding * 2));
 
     //center popup horizontaly to button but keep it in viewport
     const centeredLeft = rect.left + rect.width / 2 - width / 2;
@@ -540,18 +556,16 @@ function TaskEditor({
       Math.max(viewportPadding, viewportWidth - viewportPadding - width),
     );
 
+    const desiredHeight = Math.min(320, (variants.length + 1) * 44 + 10);
+    const above = Math.max(0, rect.top - viewportPadding - 8);
+    const below = Math.max(0, viewportHeight - rect.bottom - viewportPadding - 8);
+    const openAbove = above >= desiredHeight || above > below;
+    const maxHeight = Math.min(desiredHeight, openAbove ? above : below);
     setDayMenuPosition({
-      //horizontal position
       left,
-
-      // verticle position
-      bottom: viewportHeight - rect.bottom - 100,
-
-      //max height
-      maxHeight: Math.max(80, rect.top - viewportPadding),
-
-      //width
       width,
+      maxHeight,
+      top: openAbove ? rect.top - maxHeight - 8 : rect.bottom + 8,
     });
     setActiveDay(day);
   };
@@ -825,8 +839,8 @@ function TaskEditor({
           <h2 className="mb-3 text-sm font-semibold uppercase text-muted-foreground">
             Routine schedule
           </h2>
-          <div className="surface p-3">
-            <div className="grid grid-cols-7 gap-1.5">
+          <div className="surface min-w-0 overflow-x-auto p-3">
+            <div className="grid min-w-[344px] grid-cols-7 gap-1.5">
               {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => {
                 const vId = schedule[d];
                 const variant = variants.find((v) => v.id === vId);
@@ -856,42 +870,45 @@ function TaskEditor({
                         {variant ? glyphFor(variant.symbol) : "·"}
                       </span>
                     </button>
-                    {isOpen && dayMenuPosition && (
-                      <div
-                        className="surface fixed z-30 overflow-y-auto overscroll-contain p-1 shadow-lg animate-fade-up"
-                        style={dayMenuPosition}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setDay(d, null)}
-                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted"
+                    {isOpen &&
+                      dayMenuPosition &&
+                      createPortal(
+                        <div
+                          className="surface fixed z-50 overflow-y-auto overscroll-contain p-1 shadow-lg"
+                          style={dayMenuPosition}
                         >
-                          <span className="inline-block h-4 w-4 rounded-full border border-dashed border-border" />
-                          none
-                        </button>
-                        {variants.map((v) => (
                           <button
-                            key={v.id}
                             type="button"
-                            onClick={() => setDay(d, v.id)}
-                            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-muted"
+                            onClick={() => setDay(d, null)}
+                            className="flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-muted-foreground hover:bg-muted"
                           >
-                            <span
-                              className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white"
-                              style={{ backgroundColor: colorValue(color) }}
-                            >
-                              {glyphFor(v.symbol)}
-                            </span>
-                            <span className="truncate">{v.label}</span>
+                            <span className="inline-block h-4 w-4 rounded-full border border-dashed border-border" />
+                            none
                           </button>
-                        ))}
-                        {variants.length === 0 && (
-                          <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
-                            Add a variant first
-                          </p>
-                        )}
-                      </div>
-                    )}
+                          {variants.map((v) => (
+                            <button
+                              key={v.id}
+                              type="button"
+                              onClick={() => setDay(d, v.id)}
+                              className="flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-muted"
+                            >
+                              <span
+                                className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                                style={{ backgroundColor: colorValue(color) }}
+                              >
+                                {glyphFor(v.symbol)}
+                              </span>
+                              <span className="truncate">{v.label}</span>
+                            </button>
+                          ))}
+                          {variants.length === 0 && (
+                            <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                              Add a variant first
+                            </p>
+                          )}
+                        </div>,
+                        document.body,
+                      )}
                   </div>
                 );
               })}
@@ -953,7 +970,7 @@ function VariantEditor({
   };
 
   return (
-    <li className="surface p-4">
+    <li className="surface w-full min-w-0 p-4">
       <div className="flex items-start gap-3">
         {/* Symbol picker */}
         <div className="flex flex-col items-center gap-1">
@@ -978,7 +995,7 @@ function VariantEditor({
             placeholder="variant label"
             className="font-semibold"
           />
-          <div className="grid grid-cols-6 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
             {SYMBOL_PRESETS.map((preset) => (
               <button
                 key={preset.key}

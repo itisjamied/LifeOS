@@ -1,6 +1,7 @@
-const CACHE_NAME = "lifeos-pwa-v5";
+const CACHE_NAME = "lifeos-pwa-v6";
 const APP_SHELL = [
   "/",
+  "/today",
   "/manifest.webmanifest",
   "/favicon.png",
   "/apple-touch-icon.png",

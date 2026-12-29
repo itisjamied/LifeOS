@@ -32,10 +32,6 @@ export function upgradeMovement(userId: string, tasks: TaskRow[], variants: Vari
       const equal = (value: unknown, expected: string[]) =>
         JSON.stringify(value) === JSON.stringify(expected);
       if (equal(variant.steps, ["get ready for class", variant.label])) patch.steps = target.steps;
-      if (equal(variant.low_energy_steps, ["get ready for class", variant.label]))
-        patch.low_energy_steps = target.low_energy_steps;
-      if (equal(variant.recovery_steps, ["get ready for class"]))
-        patch.recovery_steps = target.recovery_steps;
       if (Object.keys(patch).length) {
         const result = await supabase
           .from("task_variants")
@@ -56,8 +52,6 @@ export function upgradeMovement(userId: string, tasks: TaskRow[], variants: Vari
           label: home.label,
           symbol: home.symbol,
           steps: home.steps,
-          low_energy_steps: home.low_energy_steps,
-          recovery_steps: home.recovery_steps,
           optional_steps: home.optional_steps,
           recurrence: home.recurrence,
           duration_minutes: home.duration,

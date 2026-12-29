@@ -185,11 +185,11 @@ test("completion RPC shares one dated record and clears a skipped override atomi
   await db.exec(`set request.jwt.claim.sub='${A}'`);
 });
 
-test("daily intensity and wellness updates merge without deleting one another", async () => {
+test("daily wellness updates merge without deleting one another", async () => {
   await db.query(
     `select * from public.patch_lifeos_day('2027-01-01','{"notes":"my notes","mood":7}')`,
   );
-  await db.query(`select * from public.patch_lifeos_day('2027-01-01','{"intensity":"recovery"}')`);
+  await db.query(`select * from public.patch_lifeos_day('2027-01-01','{"energy":4}')`);
   await db.query(
     `select * from public.patch_lifeos_day('2027-01-01','{"waterRecordedZero":true}')`,
   );
@@ -201,7 +201,7 @@ test("daily intensity and wellness updates merge without deleting one another", 
   assert.deepEqual(d, {
     notes: "my notes",
     mood: 7,
-    intensity: "recovery",
+    energy: 4,
     waterRecordedZero: true,
   });
 });

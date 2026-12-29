@@ -111,7 +111,7 @@ function RootComponent() {
     <>
       <PwaBootstrap />
       <main
-        className={`mx-auto min-h-screen ${path === "/calendar" ? "w-full" : "max-w-md lg:max-w-6xl"}`}
+        className={`mx-auto min-h-screen w-full min-w-0 ${path === "/calendar" ? "" : "max-w-md lg:max-w-6xl"}`}
         style={{ paddingBottom: "calc(6rem + env(safe-area-inset-bottom))" }}
       >
         <Outlet />
