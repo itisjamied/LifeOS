@@ -1,4 +1,5 @@
 import { NavigationProvider, AppNavigation } from "@/components/navigation";
+import { FeedbackBootstrap } from "@/components/feedback-bootstrap";
 import {
   Outlet,
   Link,
@@ -81,6 +82,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
       <body>
         <AuthProvider>
           <NavigationProvider>{children}</NavigationProvider>
+          <FeedbackBootstrap />
           <Toaster />
         </AuthProvider>
         <Scripts />

@@ -1,3 +1,4 @@
+import { playFeedback } from "@/lib/interaction-feedback";
 import {
   HABIT_PERIODS,
   HABIT_PERIOD_LABELS,
@@ -40,7 +41,9 @@ import {
   Plus,
   Pencil,
   Sparkles,
+  Sunrise,
   Sun,
+  Sunset,
   Moon,
   CheckCheck,
 } from "lucide-react";
@@ -77,6 +80,7 @@ function TodayPage() {
   const [completions, setCompletions] = useState<CompletionRow[]>([]);
   const [scheduleStart, setScheduleStart] = useState<Date | null>(null);
   const [intensity, setIntensity] = useState<Intensity>("full");
+  const [intensitySaving, setIntensitySaving] = useState(false);
   const [editOccurrence, setEditOccurrence] = useState<HabitOccurrence | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(true);
@@ -238,11 +242,14 @@ function TodayPage() {
       });
     };
 
-    if (done && !wasDone && typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate?.([12, 40, 18]);
-    } else if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate?.(8);
-    }
+    const confirmFeedback = () => {
+      const previousSteps = Array.isArray(existing?.completed_steps)
+        ? existing.completed_steps
+        : [];
+      const addedStep = completedSteps.some((step) => !previousSteps.includes(step));
+      playFeedback(done && !wasDone ? "complete" : addedStep ? "check" : "tap");
+      return true;
+    };
 
     setCompletions((prev) => {
       const without = prev.filter((c) => c.task_id !== taskId);
@@ -305,7 +312,7 @@ function TodayPage() {
               c.task_id === taskId ? ({ ...fallbackData, skipped_steps: [] } as CompletionRow) : c,
             ),
           );
-          return true;
+          return confirmFeedback();
         }
 
         if (fallbackError && isMissingSkippedColumnError(fallbackError) && !skipped) {
@@ -324,7 +331,7 @@ function TodayPage() {
                   : c,
               ),
             );
-            return true;
+            return confirmFeedback();
           }
         }
       }
@@ -351,7 +358,7 @@ function TodayPage() {
                 : c,
             ),
           );
-          return true;
+          return confirmFeedback();
         }
       }
 
@@ -380,7 +387,7 @@ function TodayPage() {
         );
       setCompletions((prev) => prev.map((c) => (c.task_id === taskId ? data : c)));
     }
-    return true;
+    return confirmFeedback();
   }
 
   async function toggleStep(taskId: string, step: string, allSteps: string[]) {
@@ -522,27 +529,59 @@ function TodayPage() {
           </button>
         </div>
       )}
-      <div className="mb-4 max-w-xs">
-        <label className="calendar-field">
-          routine intensity
-          <select
-            value={intensity}
-            onChange={async (e) => {
-              const next = e.target.value as Intensity;
-              try {
-                await putRecord(user!.id, "day", viewDateStr, { intensity: next }, viewDateStr);
-                setIntensity(next);
-              } catch (e) {
-                toast.error(reportError(e));
-              }
+      <fieldset className="mx-auto mb-4 w-full max-w-xs">
+        <legend className="mx-auto mb-1.5 text-xs font-medium text-muted-foreground">
+          Intensity
+        </legend>
+        <div className="relative grid grid-cols-3 rounded-full bg-muted p-1">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1 top-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-card shadow-sm transition-transform duration-200 motion-reduce:transition-none"
+            style={{
+              transform: `translateX(${["recovery", "low", "full"].indexOf(intensity) * 100}%)`,
+              left: "0.25rem",
             }}
-          >
-            <option value="full">🌷 full routine</option>
-            <option value="low">☁️ low-energy routine</option>
-            <option value="recovery">🧸 recovery routine</option>
-          </select>
-        </label>
-      </div>
+          />
+          {(
+            [
+              ["recovery", "Recovery"],
+              ["low", "Low"],
+              ["full", "Full"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="relative cursor-pointer text-center">
+              <input
+                type="radio"
+                name="routine-intensity"
+                value={value}
+                checked={intensity === value}
+                disabled={intensitySaving}
+                className="peer sr-only"
+                onChange={async () => {
+                  setIntensitySaving(true);
+                  try {
+                    await putRecord(
+                      user!.id,
+                      "day",
+                      viewDateStr,
+                      { intensity: value },
+                      viewDateStr,
+                    );
+                    setIntensity(value);
+                  } catch (e) {
+                    toast.error(reportError(e));
+                  } finally {
+                    setIntensitySaving(false);
+                  }
+                }}
+              />
+              <span className="block rounded-full px-3 py-2 text-xs font-bold text-muted-foreground peer-checked:text-foreground peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary peer-disabled:opacity-60">
+                {label}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <TimeStrip
         active={timeFilter}
         onSelect={(next) => {
@@ -566,15 +605,7 @@ function TodayPage() {
             (period) => (
               <Section
                 key={period}
-                icon={
-                  period === "morning" || period === "midday" ? (
-                    <Sun className="h-4 w-4" />
-                  ) : period === "flexible" ? (
-                    <Sparkles className="h-4 w-4" />
-                  ) : (
-                    <Moon className="h-4 w-4" />
-                  )
-                }
+                icon={<PeriodIcon period={period} />}
                 title={HABIT_PERIOD_LABELS[period]}
                 tasks={groups[period]}
                 openTask={openTask}
@@ -682,6 +713,19 @@ function EmptyRoutineState({ title, detail }: { title: string; detail: string })
   );
 }
 
+const PERIOD_ICONS = {
+  morning: Sunrise,
+  midday: Sun,
+  flexible: Sparkles,
+  evening: Sunset,
+  night: Moon,
+};
+
+function PeriodIcon({ period }: { period: HabitPeriod }) {
+  const Icon = PERIOD_ICONS[period];
+  return <Icon className="h-[18px] w-[18px]" aria-hidden="true" />;
+}
+
 function TimeStrip({
   active,
   counts,
@@ -696,19 +740,12 @@ function TimeStrip({
   const items = HABIT_PERIODS.map((key) => ({
     key,
     label: HABIT_PERIOD_LABELS[key],
-    icon:
-      key === "morning" || key === "midday" ? (
-        <Sun className="h-[18px] w-[18px]" />
-      ) : key === "flexible" ? (
-        <Sparkles className="h-[18px] w-[18px]" />
-      ) : (
-        <Moon className="h-[18px] w-[18px]" />
-      ),
+    icon: <PeriodIcon period={key} />,
   }));
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
 
   return (
-    <div className="mb-6 flex items-center justify-start gap-2 overflow-x-auto pb-1 text-muted-foreground">
+    <div className="mx-auto mb-6 flex w-fit max-w-full items-center justify-start gap-2 overflow-x-auto pb-1 text-muted-foreground">
       <button
         type="button"
         title={`All tasks: ${total}`}
@@ -878,7 +915,7 @@ function Section({
     longPressedTaskRef.current = null;
     longPressTimerRef.current = window.setTimeout(() => {
       longPressedTaskRef.current = taskId;
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(10);
+      playFeedback("tap");
       onOpenDetails(taskId);
     }, 550);
   };
@@ -1008,6 +1045,7 @@ function Section({
                 <button
                   type="button"
                   disabled={disabled}
+                  data-feedback="none"
                   onClick={() => onToggleTaskDone(task.id, steps, !isDone)}
                   className={`mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background/80 text-foreground/75 ring-1 ring-border/50 backdrop-blur-sm transition-transform active:scale-95 disabled:opacity-40 ${
                     isDone ? "text-primary" : "hover:text-primary"
@@ -1038,6 +1076,7 @@ function Section({
                             <button
                               type="button"
                               disabled={disabled}
+                              data-feedback="none"
                               onClick={() => onToggle(task.id, step, steps)}
                               className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-2.5 text-left disabled:opacity-50"
                               aria-label={checked ? `Mark ${step} incomplete` : `Complete ${step}`}
@@ -1076,6 +1115,7 @@ function Section({
                             <button
                               type="button"
                               disabled={disabled}
+                              data-feedback="none"
                               onClick={() => onSkipStep(task.id, step, steps)}
                               className={`mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
                                 skipped

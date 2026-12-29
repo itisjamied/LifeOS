@@ -1,4 +1,4 @@
-const CACHE_NAME = "lifeos-pwa-v3";
+const CACHE_NAME = "lifeos-pwa-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -7,6 +7,9 @@ const APP_SHELL = [
   "/app-icon-192.png",
   "/app-icon-512.png",
   "/app-icon-maskable-512.png",
+  "/audio/tap-v1.mp3",
+  "/audio/check-v1.mp3",
+  "/audio/complete-v1.mp3",
 ];
 
 self.addEventListener("install", (event) => {
@@ -38,6 +41,13 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("/"))),
+      .catch(() =>
+        caches
+          .match(event.request)
+          .then(
+            (cached) =>
+              cached || (url.pathname.startsWith("/audio/") ? Response.error() : caches.match("/")),
+          ),
+      ),
   );
 });

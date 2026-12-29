@@ -98,3 +98,25 @@ Connected-bar validation: all 107 tests pass, including single spanning bars wit
 - Calendar-visible flexible habits carry the same derived ordering, below continuous events and fixed-time appointments. No artificial start times, schedule changes, new records or re-seeding are required. Existing edited day parts and reorder indexes are respected; an untimed movie night stays last in its period.
 
 Routine-flow validation: all 111 tests pass, including complete library coverage, workout/body-reset/curriculum sequencing, movie-night placement, matching calendar order and explicit-time overrides. Typecheck and build pass; lint has zero errors and the same four existing warnings.
+
+## Follow-up: cleaner Today and flexible activities
+
+- Today uses distinct sunrise, sun, sparkle, sunset and moon symbols. Day-part labels have no emojis; habit tiles retain theirs. The sparkle group is now **anytime**.
+- Intensity is a compact, keyboard-accessible Recovery / Low / Full radio control with a sliding selection indicator. Existing daily persistence and required-step behavior remain.
+- Reading, daily photos, creative journaling, curriculum, errands, resets and untimed maintenance use Anytime by default. Explicit occurrence times and edited day parts still take precedence. Morning/evening care and night-specific routines keep their anchors.
+- **Daily movement** combines fitness and pre-workout prep. Class variants include snack/water/dressing/travel; an at-home deep-stretch alternative has no class prep, fixed time or calendar event. The at-home option is selected through the existing occurrence variant picker and belongs in Anytime. Existing class recurrence and times are unchanged.
+- A one-time, account-scoped upgrade runs on the next routine load: it retains fitness task/variant IDs, renames the default fitness title, updates untouched imported step subsets, adds the home alternative and disables the separate prep task. Customized step subsets and schedules remain intact; existing completion rows are not modified. A persistent marker prevents repeating the upgrade. Stable home-variant identity makes retries and simultaneous tabs converge. New imports include the same definitions. No new SQL migration or re-import is required.
+
+Validation: all 114 model/database tests, type checking and production build pass. Lint has no errors and the same four existing warnings. Live signed-in visual verification remains pending.
+
+## Follow-up: app-wide sound and touch feedback
+
+- Added three original Sound-generated effects: a soft navigation/tap pop, a brighter checkbox pop and a short completion chime. Mono MP3 exports total about 11 KB; trimmed silence, softened levels and checked decoding, duration and headroom. Original WAVs and matching private continuation files were saved separately from the shipped assets.
+- A shared listener covers buttons, links, tabs, switches, checkboxes, radio buttons and selects across routes, including dialogs that stop event bubbling. Typing is silent. Today uses explicit feedback after completion saves succeed, with no duplicate generic sound or unmanaged vibration.
+- Settings → **Sound & touch** provides independent sound/vibration switches, volume, and previews. Preferences persist on each device and synchronize between its tabs. Vibration controls reflect browser API support; no desktop/mouse/keyboard vibration is requested. Touch/pen interactions can use short pulses on supported phones/tablets; physical hardware and OS settings determine whether they are felt. Unsupported devices retain audio and visual behavior.
+- Audio starts only after interaction. Hidden pages stop/suspend playback, stale requests are dropped, rapid interactions are throttled and clips do not stack. Muting immediately stops pending/active sound. Unsupported/denied audio, unavailable storage, bad asset responses and missing vibration APIs fail quietly.
+- The PWA service worker includes versioned sound assets in its offline shell and no longer serves HTML as a missing audio fallback. Home-screen installation uses the same browser capability checks; it does not require a native app wrapper or database migration.
+
+Validation: all 124 tests pass, including 10 feedback tests covering SSR, gesture unlocking, native controls, preference independence, touch-only vibration, visibility, stale decoding, muted requests, blocked capabilities, failed downloads and offline assets. Typecheck and production build pass; lint has no errors and the same four existing warnings. Real-device listening, vibration strength and signed-in visual verification remain pending. Use the two Settings previews to check the actual phone/tablet; browser API availability alone cannot confirm vibration hardware.
+
+Sound refinement: routine navigation, opening/closing controls, selects and undo taps are now silent by default; their optional touch feedback remains. Checkoff bubble pops and completion chimes remain enabled. The sound-enable preview uses the checkoff pop. All 10 feedback tests and typecheck pass, including a regression check for silent navigation/disclosures.

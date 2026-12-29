@@ -1,5 +1,6 @@
 import { habitOnDate } from "./habit-model";
 import { derivedCompletions } from "./habit-signals";
+import { upgradeMovement } from "./movement-upgrade";
 import type { Intensity } from "./habit-model";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -31,6 +32,7 @@ export async function fetchAllRoutine(userId: string): Promise<FullTask[]> {
   const tasks = tasksResult.data,
     variants = variantsResult.data,
     schedule = scheduleResult.data;
+  if (await upgradeMovement(userId, tasks ?? [], variants ?? [])) return fetchAllRoutine(userId);
   let overrides: HabitOverride[] = [];
   const overrideResult = await supabase
     .from("lifeos_records")

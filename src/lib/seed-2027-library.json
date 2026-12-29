@@ -1289,7 +1289,7 @@
   },
   {
     "key": "2027-fitness-class",
-    "name": "🏋🏽‍♀️ fitness class",
+    "name": "🏋🏽‍♀️ daily movement",
     "category": "💪 fitness",
     "color": "routine-after",
     "time": "any",
@@ -1302,7 +1302,13 @@
     "variants": [
       {
         "label": "full-body strength",
-        "steps": ["get ready for class", "full-body strength"],
+        "steps": [
+          "grab a small snack",
+          "drink water",
+          "get dressed for class",
+          "walk to fitness studio",
+          "full-body strength"
+        ],
         "recurrence": {
           "start": "2027-01-01",
           "frequency": "weekly",
@@ -1315,13 +1321,19 @@
         "start_time": "07:30",
         "priority": 0,
         "optional_steps": [],
-        "low_energy_steps": ["get ready for class", "full-body strength"],
-        "recovery_steps": ["get ready for class"],
+        "low_energy_steps": ["drink water", "get dressed for class", "full-body strength"],
+        "recovery_steps": ["drink water"],
         "symbol": "🏋🏽‍♀️"
       },
       {
         "label": "reformer pilates",
-        "steps": ["get ready for class", "reformer pilates"],
+        "steps": [
+          "grab a small snack",
+          "drink water",
+          "get dressed for class",
+          "walk to fitness studio",
+          "reformer pilates"
+        ],
         "recurrence": {
           "start": "2027-01-01",
           "frequency": "weekly",
@@ -1334,13 +1346,19 @@
         "start_time": "07:00",
         "priority": 1,
         "optional_steps": [],
-        "low_energy_steps": ["get ready for class", "reformer pilates"],
-        "recovery_steps": ["get ready for class"],
+        "low_energy_steps": ["drink water", "get dressed for class", "reformer pilates"],
+        "recovery_steps": ["drink water"],
         "symbol": "🏋🏽‍♀️"
       },
       {
         "label": "full-body deep stretch",
-        "steps": ["get ready for class", "full-body deep stretch"],
+        "steps": [
+          "grab a small snack",
+          "drink water",
+          "get dressed for class",
+          "walk to fitness studio",
+          "full-body deep stretch"
+        ],
         "recurrence": {
           "start": "2027-01-01",
           "frequency": "weekly",
@@ -1353,13 +1371,19 @@
         "start_time": "08:00",
         "priority": 2,
         "optional_steps": [],
-        "low_energy_steps": ["get ready for class", "full-body deep stretch"],
-        "recovery_steps": ["get ready for class"],
+        "low_energy_steps": ["drink water", "get dressed for class", "full-body deep stretch"],
+        "recovery_steps": ["drink water"],
         "symbol": "🏋🏽‍♀️"
       },
       {
         "label": "candlelit vinyasa",
-        "steps": ["get ready for class", "candlelit vinyasa"],
+        "steps": [
+          "grab a small snack",
+          "drink water",
+          "get dressed for class",
+          "walk to fitness studio",
+          "candlelit vinyasa"
+        ],
         "recurrence": {
           "start": "2027-01-01",
           "frequency": "weekly",
@@ -1372,9 +1396,37 @@
         "start_time": null,
         "priority": 3,
         "optional_steps": [],
-        "low_energy_steps": ["get ready for class", "candlelit vinyasa"],
-        "recovery_steps": ["get ready for class"],
+        "low_energy_steps": ["drink water", "get dressed for class", "candlelit vinyasa"],
+        "recovery_steps": ["drink water"],
         "symbol": "🏋🏽‍♀️"
+      },
+      {
+        "label": "at-home deep stretch",
+        "steps": [
+          "drink water",
+          "gentle lower-body stretches",
+          "back and shoulder stretches",
+          "full-body deep stretches"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": []
+        },
+        "duration": 20,
+        "calendar": false,
+        "start_time": null,
+        "priority": 4,
+        "optional_steps": [],
+        "low_energy_steps": [
+          "drink water",
+          "gentle lower-body stretches",
+          "back and shoulder stretches"
+        ],
+        "recovery_steps": ["gentle lower-body stretches"],
+        "symbol": "🧘🏽‍♀️"
       },
       {
         "label": "rest and recovery",
@@ -1415,7 +1467,7 @@
       "weekdays": [1, 2, 3, 4, 5, 0]
     },
     "essential": false,
-    "enabled": true,
+    "enabled": false,
     "variants": [
       {
         "label": "preworkout prep",

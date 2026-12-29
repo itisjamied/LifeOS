@@ -175,8 +175,8 @@ test("seed library is complete, lowercase, uniquely keyed and has no synthetic h
     habitOnDate(find("monthly home reset"), "2027-02-06", "2027-01-04").variant.steps.length,
     8,
   );
-  assert.equal(habitOnDate(find("fitness class"), "2027-01-04", "2027-01-04").startTime, "07:30");
-  assert.equal(habitOnDate(find("fitness class"), "2027-01-10", "2027-01-04").startTime, null);
+  assert.equal(habitOnDate(find("daily movement"), "2027-01-04", "2027-01-04").startTime, "07:30");
+  assert.equal(habitOnDate(find("daily movement"), "2027-01-10", "2027-01-04").startTime, null);
 });
 
 test("actual logs derive subtasks without writes and manual completion overrides automation", async () => {
@@ -242,10 +242,10 @@ test("warm-up week uses weekday routines without consuming or moving the mainten
   };
   const warm = (name) => ({ ...structuredClone(find(name)), transition });
   assert.equal(
-    habitOnDate(warm("fitness class"), "2026-12-28", "2026-06-01").variant.label,
+    habitOnDate(warm("daily movement"), "2026-12-28", "2026-06-01").variant.label,
     "full-body strength",
   );
-  assert.equal(habitOnDate(warm("fitness class"), "2026-12-29", "2026-06-01").startTime, "07:00");
+  assert.equal(habitOnDate(warm("daily movement"), "2026-12-29", "2026-06-01").startTime, "07:00");
   assert.equal(
     habitOnDate(warm("evening skincare"), "2026-12-28", "2026-06-01").variant.label,
     "tretinoin night",
@@ -298,13 +298,13 @@ test("the entire 2027 library has a considered routine flow without fabricated t
   const { DEFAULT_HABIT_FLOW, habitFlow } = await import(await moduleUrl("habit-flow"));
   for (const h of habits) assert.ok(DEFAULT_HABIT_FLOW[h.task.seed_key], h.task.name);
   const curriculum = habitOnDate(find("personal curriculum session"), "2027-01-05", "2027-01-04");
-  assert.equal(habitFlow(curriculum).period, "morning");
+  assert.equal(habitFlow(curriculum).period, "flexible");
   assert.equal(curriculum.startTime, null);
   const movie = habitOnDate(find("movie night"), "2027-01-09", "2027-01-04");
   assert.equal(habitFlow(movie).period, "night");
   assert.equal(movie.startTime, null);
 });
-test("Today sequences prep, workout, body reset and curriculum with movie night last", async () => {
+test("Today sequences movement, body reset and anytime activities with movie night last", async () => {
   const { orderHabitOccurrences } = await import(await moduleUrl("habit-flow"));
   const date = "2027-01-10";
   const occurrence = (name, realDate = date) => ({
@@ -315,17 +315,15 @@ test("Today sequences prep, workout, body reset and curriculum with movie night 
     occurrence("movie night", "2027-01-09"),
     occurrence("personal curriculum session", "2027-01-05"),
     occurrence("weekly body reset"),
-    occurrence("fitness class"),
-    occurrence("pre-workout prep"),
+    occurrence("daily movement"),
     occurrence("reading time"),
     occurrence("evening oral care"),
   ];
   const names = orderHabitOccurrences(input).map((o) => o.task.name);
   const index = (name) => names.findIndex((n) => n.includes(name));
-  assert.ok(index("pre-workout") < index("fitness class"));
-  assert.ok(index("fitness class") < index("body reset"));
+  assert.ok(index("daily movement") < index("body reset"));
   assert.ok(index("body reset") < index("curriculum"));
-  assert.ok(index("evening oral") < index("reading time"));
+  assert.ok(index("reading time") < index("evening oral"));
   assert.ok(names.at(-1).includes("movie night"));
 });
 test("calendar flexible routines use the same flow after timed entries and connected bars", async () => {
@@ -372,7 +370,7 @@ test("calendar flexible routines use the same flow after timed entries and conne
 });
 test("explicit start times and edited day parts take priority over inferred defaults", async () => {
   const { habitFlow, orderHabitOccurrences } = await import(await moduleUrl("habit-flow"));
-  const workout = habitOnDate(find("fitness class"), "2027-01-05", "2027-01-04");
+  const workout = habitOnDate(find("daily movement"), "2027-01-05", "2027-01-04");
   const curriculum = structuredClone(
     habitOnDate(find("personal curriculum session"), "2027-01-05", "2027-01-04"),
   );
@@ -382,4 +380,64 @@ test("explicit start times and edited day parts take priority over inferred defa
   curriculum.startTime = null;
   curriculum.task.time_of_day = "pm";
   assert.equal(habitFlow(curriculum).period, "evening");
+});
+
+test("daily movement includes class prep and an untimed at-home stretch alternative", async () => {
+  const { habitFlow } = await import(await moduleUrl("habit-flow"));
+  const movement = find("daily movement");
+  assert.equal(find("pre-workout prep").task.enabled, false);
+  assert.equal(habitOnDate(find("pre-workout prep"), "2027-01-04", "2027-01-04"), null);
+  const strength = habitOnDate(movement, "2027-01-04", "2027-01-04");
+  assert.deepEqual(strength.variant.steps, [
+    "grab a small snack",
+    "drink water",
+    "get dressed for class",
+    "walk to fitness studio",
+    "full-body strength",
+  ]);
+  const home = movement.variants.find((v) => v.label === "at-home deep stretch");
+  assert.equal(home.show_on_calendar, false);
+  assert.equal(home.start_time, null);
+  assert.deepEqual(home.recurrence.weekdays, []);
+  assert.ok(!home.steps.some((step) => step.includes("class") || step.includes("studio")));
+  assert.ok(requiredSteps(home, "recovery").every((step) => home.steps.includes(step)));
+  const swapped = habitOnDate(
+    {
+      ...movement,
+      overrides: [
+        {
+          taskId: movement.task.id,
+          originalDate: "2027-01-04",
+          date: "2027-01-04",
+          variantId: home.id,
+        },
+      ],
+    },
+    "2027-01-04",
+    "2027-01-04",
+  );
+  assert.equal(swapped.variant.id, home.id);
+  assert.equal(swapped.startTime, null);
+  assert.equal(swapped.calendar, false);
+  assert.equal(habitFlow(swapped).period, "flexible");
+});
+
+test("untimed activities use Anytime while explicit times and edited periods win", async () => {
+  const { habitFlow, HABIT_PERIOD_LABELS } = await import(await moduleUrl("habit-flow"));
+  assert.equal(HABIT_PERIOD_LABELS.flexible, "anytime");
+  for (const [name, date] of [
+    ["photo of the day", "2027-01-04"],
+    ["reading time", "2027-01-04"],
+    ["creative journaling", "2027-01-03"],
+    ["personal curriculum session", "2027-01-05"],
+  ]) {
+    const occurrence = habitOnDate(find(name), date, "2027-01-04");
+    assert.ok(occurrence, name);
+    assert.equal(habitFlow(occurrence).period, "flexible", name);
+    assert.equal(habitFlow({ ...occurrence, startTime: "19:30" }).period, "evening");
+    assert.equal(
+      habitFlow({ ...occurrence, task: { ...occurrence.task, time_of_day: "am" } }).period,
+      "morning",
+    );
+  }
 });

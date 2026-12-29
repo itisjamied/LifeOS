@@ -2,6 +2,7 @@ import { start2027Warmup, LIBRARY_2027 } from "@/lib/seed-2027";
 import { reportError } from "@/lib/lifeos-data";
 import { Link } from "@tanstack/react-router";
 import { NavigationSettings } from "@/components/navigation";
+import { FeedbackSettings } from "@/components/feedback-settings";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -114,6 +115,7 @@ function SettingsPage() {
         </div>
       </section>
       <NavigationSettings />
+      <FeedbackSettings />
 
       <div className="surface mt-5 p-5">
         <p className="mb-1 text-sm font-semibold text-foreground">Export stats</p>
