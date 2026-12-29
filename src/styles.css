@@ -511,7 +511,7 @@
   box-shadow: 0 1px 0 var(--border);
 }
 .daily-photo-weekdays > span {
-  padding: 0.85rem 0.1rem;
+  padding: 0.4rem 0.1rem;
   text-align: center;
   font-size: 0.65rem;
   font-weight: 700;
@@ -552,10 +552,10 @@
 }
 .daily-photo-date {
   position: absolute;
-  top: 5px;
-  left: 5px;
-  padding: 2px 4px;
-  border-radius: 0.3rem;
+  top: 2px;
+  left: 2px;
+  padding: 1px 2px;
+  border-radius: 2px;
   font-size: clamp(9px, 1vw, 11px);
   font-weight: 600;
   line-height: 1.4;
@@ -571,9 +571,9 @@
 }
 .daily-photo-edit {
   position: absolute;
-  right: 5px;
-  bottom: 5px;
-  padding: 4px;
+  right: 2px;
+  bottom: 2px;
+  padding: 2px;
   border-radius: 50%;
 }
 .daily-photo-outside {
@@ -777,15 +777,15 @@
   z-index: 10;
   background: var(--secondary);
   box-shadow: 0 1px 0 var(--border);
-  padding: 1rem 0.5rem;
+  padding: 0.5rem 2px;
   font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  text-align: left;
+  text-align: center;
 }
 .calendar-year-table th:last-child {
-  padding-left: 1.2rem;
+  padding-left: 0.5rem;
 }
 .calendar-week-cell {
   vertical-align: top;
@@ -794,7 +794,7 @@
 }
 .calendar-month-notes {
   vertical-align: top;
-  padding: 1rem;
+  padding: 0.5rem;
   border-left: 1px solid var(--border);
   border-top: 1px solid var(--border);
 }
@@ -811,7 +811,7 @@
   position: relative;
   isolation: isolate;
   min-height: 116px;
-  padding-bottom: 0.75rem;
+  padding-bottom: 6px;
   background-image: repeating-linear-gradient(
     to right,
     transparent 0,
@@ -841,8 +841,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.2rem;
-  min-height: 38px;
-  padding: 0.45rem 0.45rem;
+  min-height: 32px;
+  padding: 4px 2px;
   font-size: 0.65rem;
   font-weight: 600;
   text-align: left;
@@ -882,6 +882,42 @@
   right: 2px;
   font-size: 8px;
 }
+.calendar-date[data-birthday="true"] {
+  display: grid;
+  grid-template-columns: repeat(var(--header-segments), minmax(0, 1fr));
+  align-items: start;
+  column-gap: 0;
+  row-gap: 2px;
+}
+.calendar-date[data-birthday="true"] > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+.calendar-date[data-birthday="true"] > .calendar-tiny-weekday {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+}
+.calendar-header-segments {
+  display: contents;
+}
+.calendar-header-birthdays {
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+  padding: 2px 1px;
+  color: var(--foreground);
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .calendar-date:disabled {
   opacity: 0.25;
   background: var(--muted);
@@ -889,21 +925,21 @@
 .calendar-event-lanes {
   display: grid;
   grid-template-columns: repeat(var(--days), minmax(0, 1fr));
-  gap: 3px 0;
-  padding-top: 3px;
+  gap: 2px 0;
+  padding-top: 1px;
 }
 .calendar-entry {
   display: block;
   min-width: 0;
-  margin: 0 3px;
-  padding: 4px 6px;
-  border-radius: 5px;
-  border-left: 3px solid var(--entry-calendar-color, var(--entry-color));
+  margin: 0 1px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  border-left: 2px solid var(--entry-calendar-color, var(--entry-color));
   background: var(--entry-color);
   color: var(--entry-ink, #fff);
   font-size: 10px;
   font-weight: 600;
-  line-height: 17px;
+  line-height: 15px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -916,7 +952,7 @@
 .calendar-entry-open {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 2px;
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -998,6 +1034,12 @@
 .calendar-week-view {
   min-width: 700px;
 }
+.calendar-weekday-label {
+  padding: 0.4rem 2px;
+}
+.calendar-day-view {
+  padding: 12px 8px;
+}
 .calendar-week-view .calendar-strip {
   min-height: 160px;
 }
@@ -1016,19 +1058,19 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 0.65rem;
   width: 100%;
-  padding: 1rem;
+  padding: 0.65rem;
   text-align: left;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--entry-calendar-color, var(--entry-color));
-  border-radius: 1rem;
+  border-left: 2px solid var(--entry-calendar-color, var(--entry-color));
+  border-radius: 0.65rem;
   background: color-mix(in srgb, var(--entry-color) 10%, var(--card));
 }
 .calendar-agenda-open {
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 0.65rem;
   width: 100%;
   text-align: left;
 }
@@ -1326,7 +1368,7 @@
 
 /* Posters share an entry's date range and keep their original aspect ratio. */
 .calendar-strip {
-  --calendar-entry-row-height: 25px;
+  --calendar-entry-row-height: 32px;
   --calendar-poster-row-height: 145px;
 }
 .calendar-entry {
@@ -1334,7 +1376,12 @@
   height: var(--calendar-entry-row-height);
 }
 .calendar-entry-title {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1344,10 +1391,10 @@
   height: auto;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 5px;
+  gap: 2px;
+  padding: 2px;
   border: 1px solid var(--entry-color);
-  border-left: 3px solid var(--entry-calendar-color, var(--entry-color));
+  border-left: 2px solid var(--entry-calendar-color, var(--entry-color));
 }
 .calendar-entry-poster-frame {
   display: block;
@@ -1456,8 +1503,8 @@
 .calendar-agenda-posters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
 }
 .calendar-agenda-poster {
   display: block;
@@ -1599,13 +1646,13 @@
 @media (min-width: 1024px) {
   .calendar-year-table .calendar-strip {
     min-height: clamp(210px, 18vw, 285px);
-    --calendar-entry-row-height: 36px;
+    --calendar-entry-row-height: 32px;
     --calendar-poster-row-height: 185px;
-    padding-bottom: 1.25rem;
+    padding-bottom: 8px;
   }
   .calendar-year-table .calendar-event-lanes {
-    row-gap: 6px;
-    padding-top: 7px;
+    row-gap: 3px;
+    padding-top: 2px;
   }
   .calendar-year-table .calendar-entry {
     font-size: 11px;

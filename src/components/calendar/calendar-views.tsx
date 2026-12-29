@@ -17,6 +17,8 @@ import {
   calendarEventColors,
   calendarEventDisplay,
   calendarDayHighlights,
+  isBirthdayMarker,
+  birthdayName,
   layoutSegments,
   monday,
   type CalendarCategory,
@@ -98,7 +100,17 @@ export function DateStrip({
           const day = parseISO(date);
           const disabled = year !== undefined && day.getFullYear() !== year;
           const { headerColors, markers } = highlights[index];
-          const label = `Open ${format(day, "EEEE, MMMM d, yyyy")}${markers.length ? ` · ${markers.map((event) => `${event.title}${event.needs_review ? " (needs review)" : ""}`).join(" · ")}` : ""}`;
+          const birthdays = markers.filter((event) => isBirthdayMarker(event, calendars));
+          const birthdayColors = [
+            ...new Set(birthdays.map((event) => calendarEventColors(event, calendars).entry)),
+          ];
+          const otherColors = headerColors.filter((color) => !birthdayColors.includes(color));
+          const orderedColors = birthdays.length
+            ? [...(otherColors.length ? otherColors : [birthdayColors[0]]), ...birthdayColors]
+            : headerColors;
+          const firstBirthdayColumn = otherColors.length || 1;
+
+          const label = `Open ${format(day, "EEEE, MMMM d, yyyy")}${markers.length ? ` · ${markers.map((event) => (isBirthdayMarker(event, calendars) ? `Birthday: ${birthdayName(event.title)}` : event.title)).join(" · ")}` : ""}`;
           return (
             <button
               type="button"
@@ -108,22 +120,38 @@ export function DateStrip({
               data-selected={selected === date}
               data-today={isToday(day)}
               className="calendar-date"
+              data-birthday={birthdays.length > 0}
               data-highlighted={headerColors.length > 0}
               style={
                 {
-                  "--day-highlight": highlightGradient(headerColors, 22),
-                  "--day-stripe": highlightGradient(headerColors, 100),
+                  "--header-segments": orderedColors.length,
+                  "--day-highlight": highlightGradient(orderedColors, 22),
+                  "--day-stripe": highlightGradient(orderedColors, 100),
                 } as CSSProperties
               }
               onClick={() => onDate(date)}
               title={label}
               aria-label={label}
             >
-              <span>{format(day, compact ? "d" : "MMM d")}</span>
+              <span className="calendar-date-number">
+                {format(day, compact || birthdays.length ? "d" : "MMM d")}
+              </span>
               {compact && <span className="calendar-tiny-weekday">{format(day, "EEEEE")}</span>}
-              {markers.some((event) => event.needs_review) && (
-                <span className="calendar-day-review" aria-label="Needs review">
-                  ⚑
+              {birthdays.length > 0 && (
+                <span className="calendar-header-segments">
+                  {birthdayColors.map((color, index) => (
+                    <span
+                      key={color}
+                      className="calendar-header-birthdays"
+                      style={{ gridColumn: firstBirthdayColumn + index + 1 }}
+                    >
+                      {birthdays
+                        .filter((event) => calendarEventColors(event, calendars).entry === color)
+                        .map((event) => (
+                          <span key={event.key}>🎂 {birthdayName(event.title)}</span>
+                        ))}
+                    </span>
+                  ))}
                 </span>
               )}
             </button>
@@ -140,7 +168,6 @@ export function DateStrip({
           <div
             key={event.key}
             className={`calendar-entry ${event.images?.length ? "calendar-entry-with-poster" : ""}`}
-            data-review={event.needs_review}
             style={{
               ...eventStyle(event, calendars),
               gridColumn: `${start + 1} / ${end + 2}`,
@@ -151,7 +178,7 @@ export function DateStrip({
               type="button"
               className="calendar-entry-open"
               onClick={() => onEvent(event)}
-              title={`${event.title}${event.needs_review ? " · Needs review" : ""}${event.start_time ? ` · ${event.start_time}` : ""}`}
+              title={`${event.title}${event.start_time ? ` · ${event.start_time}` : ""}`}
             >
               {event.images?.[0] && (
                 <span className="calendar-entry-poster-frame">
@@ -159,7 +186,6 @@ export function DateStrip({
                 </span>
               )}
               <span className="calendar-entry-title">
-                {event.needs_review && <span aria-label="Needs review">⚑ </span>}
                 {event.occurrence_date < dates[0] && "‹ "}
                 {event.start_time && `${event.start_time} `}
                 {event.title}
@@ -415,17 +441,16 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
               onClick={() => props.onEvent(event)}
             >
               <span className="w-16 shrink-0 text-xs font-semibold">
-                {event.start_time ?? (event.kind === "observance" ? "Observe" : "All day")}
+                {event.start_time ?? "All day"}
                 {event.end_time && (
                   <span className="mt-1 block text-muted-foreground">{event.end_time}</span>
                 )}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">
-                  {event.title}{" "}
-                  {event.needs_review && (
-                    <span className="text-xs text-amber-700 dark:text-amber-300">· Review</span>
-                  )}
+                  {isBirthdayMarker(event, props.calendars)
+                    ? `🎂 ${birthdayName(event.title)}`
+                    : event.title}
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   {props.calendars.find((c) => c.id === event.calendar_id)?.name}

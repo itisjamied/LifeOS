@@ -127,7 +127,7 @@ export function EventEditor({
     }
     setUploadLabel("");
     await onSave(
-      { ...draft, images: attached },
+      { ...draft, kind: "event", needs_review: false, images: attached },
       single,
       matchSchedule && canMatchSchedule ? schedule!.events.map((member) => member.id) : [],
     );
@@ -223,32 +223,19 @@ export function EventEditor({
               placeholder="What are you planning?"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="calendar-field">
-              Calendar
-              <select
-                value={draft.calendar_id}
-                onChange={(e) => update({ calendar_id: e.target.value })}
-              >
-                {calendars.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="calendar-field">
-              Type
-              <select
-                value={draft.kind}
-                onChange={(e) => update({ kind: e.target.value as CalendarEvent["kind"] })}
-              >
-                <option value="event">Event</option>
-                <option value="plan">Multi-day plan</option>
-                <option value="observance">Observance</option>
-              </select>
-            </label>
-          </div>
+          <label className="calendar-field">
+            Calendar
+            <select
+              value={draft.calendar_id}
+              onChange={(e) => update({ calendar_id: e.target.value })}
+            >
+              {calendars.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <CalendarAppearancePicker
             event={draft}
             calendars={calendars}
@@ -594,14 +581,6 @@ export function EventEditor({
           {draft.source && (
             <div className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
               <p>Source: {draft.source}</p>
-              <label className="mt-2 flex items-center gap-2 text-foreground">
-                <input
-                  type="checkbox"
-                  checked={draft.needs_review}
-                  onChange={(e) => update({ needs_review: e.target.checked })}
-                />{" "}
-                Needs review
-              </label>
             </div>
           )}
           {error && (

@@ -112,7 +112,6 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   const [date, setDate] = useState(() => new Date(2027, 0, 1));
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
-  const [reviewOnly, setReviewOnly] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [noteScope, setNoteScope] = useState<CalendarNote["scope"]>("month");
   const [drafts, setDrafts] = useState<Record<string, string>>(() => readDrafts(userId));
@@ -208,18 +207,14 @@ function CalendarWorkspace({ userId }: { userId: string }) {
       data.events.filter(
         (event) =>
           !hidden.has(event.calendar_id) &&
-          (!reviewOnly || event.needs_review) &&
           (!query ||
             `${event.title} ${event.notes} ${event.location}`
               .toLowerCase()
               .includes(query.toLowerCase())),
       ),
-    [data.events, hidden, query, reviewOnly],
+    [data.events, hidden, query],
   );
   const occurrences = useMemo(() => expandEvents(filtered, from, to), [filtered, from, to]);
-  const reviewCount =
-    data.events.filter((e) => e.needs_review).length +
-    data.notes.filter((n) => n.needs_review).length;
   const updateDataEvent = (event: CalendarEvent) =>
     setData((current) => ({
       ...current,
@@ -525,9 +520,6 @@ function CalendarWorkspace({ userId }: { userId: string }) {
             }
             onManage={() => setManage(true)}
             onImport={() => fileInput.current?.click()}
-            reviewCount={reviewCount}
-            reviewOnly={reviewOnly}
-            onReviewToggle={() => setReviewOnly((value) => !value)}
             year={year}
             onJump={
               view === "year"
@@ -598,16 +590,15 @@ function CalendarWorkspace({ userId }: { userId: string }) {
               </p>
             </div>
           )}
-          {!photoMode && (query || reviewOnly) && (
+          {!photoMode && query && (
             <p className="calendar-filter-status mb-3 text-xs text-muted-foreground">
               Showing {occurrences.length} occurrence{occurrences.length === 1 ? "" : "s"} in this
-              view{reviewOnly ? " needing review" : ""}.
+              view.
               <button
                 type="button"
                 className="ml-2 underline"
                 onClick={() => {
                   setQuery("");
-                  setReviewOnly(false);
                   setHidden(new Set());
                 }}
               >
@@ -817,11 +808,6 @@ function CalendarWorkspace({ userId }: { userId: string }) {
               {pendingImport.image_assets?.length ?? 0} images
             </p>
             <p>{pendingImport.calendars.map((c) => c.name).join(", ")}</p>
-            <p>
-              {pendingImport.events.filter((e) => e.needs_review).length +
-                pendingImport.notes.filter((n) => n.needs_review).length}{" "}
-              items flagged for review
-            </p>
           </div>
           <p className="text-sm text-muted-foreground">
             Imports add missing entries and notes. Existing entries and notes are kept, including
@@ -895,11 +881,11 @@ function NoteEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const dirty = draft !== undefined && draft !== (note?.content ?? "");
-  const save = async (review = note?.needs_review ?? false) => {
+  const save = async () => {
     setSaving(true);
     setError("");
     try {
-      await onSave(content, review);
+      await onSave(content, false);
     } catch (e) {
       setError(calendarError(e));
     } finally {
@@ -910,9 +896,6 @@ function NoteEditor({
     <section className="calendar-note-editor">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold">{label}</h3>
-        {note?.needs_review && (
-          <span className="text-xs text-amber-700 dark:text-amber-300">⚑ Review</span>
-        )}
       </div>
       <textarea
         aria-label={`${label} notes`}
@@ -941,16 +924,6 @@ function NoteEditor({
           Save note
         </button>
       </div>
-      {note?.needs_review && (
-        <button
-          type="button"
-          className="mt-2 text-xs underline"
-          disabled={saving}
-          onClick={() => void save(false)}
-        >
-          Mark reviewed & save
-        </button>
-      )}
       {error && (
         <p role="alert" className="mt-2 text-xs text-destructive">
           {error} Your draft is still here.

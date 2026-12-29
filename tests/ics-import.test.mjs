@@ -124,3 +124,16 @@ test("midnight-exclusive timed endings retain the original end for review", () =
   assert.equal(result.events[0].needs_review, true);
   assert.match(result.events[0].notes, /Original end: 2027-01-02 00:00/);
 });
+
+test("birthday calendars import as red name-only header markers, leaving parties separate", () => {
+  const text = calendar(
+    "UID:mom\r\nDTSTART;VALUE=DATE:20270103\r\nSUMMARY:Mommy's birthday",
+    "UID:party\r\nDTSTART:20270103T180000\r\nDTEND:20270103T200000\r\nSUMMARY:Mommy's birthday party",
+  ).replace("X-WR-CALNAME:My Calendar", "X-WR-CALNAME:Birthdays");
+  const result = parseIcsImport(text, 2027);
+  assert.equal(result.events[0].title, "Mommy");
+  assert.equal(result.events[0].display, "header");
+  assert.equal(result.events[0].color, "#dc2626");
+  assert.equal(result.events[1].display, "event");
+  assert.equal(result.events[1].title, "Mommy's birthday party");
+});

@@ -606,3 +606,58 @@ test("daily photos are private, date-scoped, and limited to one per owner per da
     1,
   );
 });
+
+test("simplification migrates existing birthday reminders and preserves parties and appointments", async () => {
+  const day = "2027-01-03";
+  const entry = {
+    ...payload.events[0],
+    calendar: "birthdays",
+    start_date: day,
+    end_date: day,
+    recurrence: null,
+    kind: "event",
+    display: "event",
+    needs_review: true,
+  };
+  await runImport({
+    ...payload,
+    source: "birthday migration fixture",
+    calendars: [{ key: "birthdays", name: "Birthdays", color: "#2563eb" }],
+    notes: [],
+    events: [
+      { ...entry, key: "mom", title: "Mommy's birthday" },
+      { ...entry, key: "sam", title: "Birthday: Sam" },
+      { ...entry, key: "party", title: "Mommy's birthday dinner" },
+      { ...entry, key: "timed", title: "Alex's birthday", start_time: "14:00", end_time: "15:00" },
+    ],
+  });
+  await db.exec(
+    await fs.readFile(
+      new URL(
+        "../supabase/migrations/20261228150000_simplify_calendar_entries.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const rows = (
+    await db.query("SELECT * FROM calendar_events WHERE source='birthday migration fixture'")
+  ).rows;
+  const mom = rows.find((row) => row.import_key === "mom");
+  assert.equal(mom.title, "Mommy");
+  assert.equal(mom.color, "#dc2626");
+  assert.equal(mom.display, "header");
+  assert.equal(rows.find((row) => row.import_key === "sam").title, "Sam");
+  assert.equal(rows.find((row) => row.import_key === "party").display, "event");
+  assert.equal(rows.find((row) => row.import_key === "party").title, "Mommy's birthday dinner");
+  assert.equal(rows.find((row) => row.import_key === "timed").start_time, "14:00");
+  assert.equal(rows.find((row) => row.import_key === "timed").display, "event");
+  assert.ok(
+    rows.every(
+      (row) =>
+        row.needs_review === false &&
+        new Date(row.start_date).toISOString().slice(0, 10) === day &&
+        new Date(row.end_date).toISOString().slice(0, 10) === day,
+    ),
+  );
+});

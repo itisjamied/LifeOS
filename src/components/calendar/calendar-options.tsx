@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { ChevronDown, FileUp, Flag, Settings2 } from "lucide-react";
+import { ChevronDown, FileUp, Settings2 } from "lucide-react";
 import { format } from "date-fns";
 import type { CalendarCategory } from "@/lib/calendar-model";
 
@@ -10,9 +10,6 @@ export function CalendarOptions({
   onToggle,
   onManage,
   onImport,
-  reviewCount,
-  reviewOnly,
-  onReviewToggle,
   year,
   onJump,
 }: {
@@ -22,9 +19,6 @@ export function CalendarOptions({
   onToggle: (id: string, visible: boolean) => void;
   onManage: () => void;
   onImport: () => void;
-  reviewCount: number;
-  reviewOnly: boolean;
-  onReviewToggle: () => void;
   year: number;
   onJump?: (month: number) => void;
 }) {
@@ -105,13 +99,6 @@ export function CalendarOptions({
             <button type="button" onClick={() => act(onImport)}>
               <FileUp className="h-4 w-4" /> Import calendar
             </button>
-            {reviewCount > 0 && (
-              <label className="calendar-options-review">
-                <Flag className="h-4 w-4" />
-                <span>{reviewCount} items to review</span>
-                <input type="checkbox" checked={reviewOnly} onChange={onReviewToggle} />
-              </label>
-            )}
           </div>
           {onJump && (
             <label className="calendar-field border-t border-border pt-3">

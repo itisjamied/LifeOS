@@ -1,6 +1,6 @@
 import ICAL from "ical.js";
 import { addDays, format } from "date-fns";
-import { parseCalendarImport, type CalendarImport } from "./calendar-model";
+import { parseCalendarImport, birthdayName, type CalendarImport } from "./calendar-model";
 
 // Expand into dated entries because LifeOS's simpler repeat rules cannot represent
 // every RRULE, exception, timezone or COUNT faithfully.
@@ -146,6 +146,18 @@ export function parseIcsImport(text: string, year: number): CalendarImport {
       entry.notes += `${entry.notes ? "\n\n" : ""}Original end: ${format(until, "yyyy-MM-dd HH:mm")}`;
     }
     events.push(entry);
+    if (
+      /\bbirthdays?\b/i.test(name) &&
+      start.isDate &&
+      entry.start_date === entry.end_date &&
+      !/\b(party|dinner|brunch|celebration|celebrate|drinks|lunch|trip|weekend)\b/i.test(
+        entry.title,
+      )
+    ) {
+      entry.title = birthdayName(entry.title);
+      entry.display = "header";
+      entry.color = "#dc2626";
+    }
     if (events.length > 10000)
       throw new Error("This import exceeds 10,000 events. Export a smaller calendar.");
   };

@@ -150,7 +150,48 @@ export const DEFAULT_CALENDARS = [
 export function calendarEventColors(event: CalendarEvent, calendars: CalendarCategory[]) {
   const calendar =
     calendars.find((category) => category.id === event.calendar_id)?.color ?? "#64748b";
-  return { calendar, entry: event.color ?? calendar };
+  return {
+    calendar,
+    entry: event.color ?? (isBirthdayMarker(event, calendars) ? "#dc2626" : calendar),
+  };
+}
+
+export function birthdayName(title: string) {
+  return (
+    title
+      .replace(/🎂/gu, "")
+      .trim()
+      .replace(/^birthday\s*(?:of\s+|for\s+|[:—–-]\s*)/i, "")
+      .replace(/(?:['’]s)?\s+(?:\d+(?:st|nd|rd|th)\s+)?birthday\s*[!.]?$/i, "")
+      .trim() || title
+  );
+}
+export function isBirthdayMarker(event: CalendarEvent, calendars: CalendarCategory[]) {
+  const calendar = calendars.find((category) => category.id === event.calendar_id);
+  return (
+    !!calendar &&
+    /\bbirthdays?\b/i.test(calendar.name) &&
+    !event.start_time &&
+    event.start_date === event.end_date &&
+    !/\b(party|dinner|brunch|celebration|celebrate|drinks|lunch|trip|weekend)\b/i.test(event.title)
+  );
+}
+export function normalizeCalendarEntry(
+  event: CalendarEvent,
+  calendars: CalendarCategory[],
+): CalendarEvent {
+  const birthday = isBirthdayMarker(event, calendars);
+  const display =
+    event.kind === "observance" && (!event.display || event.display === "auto")
+      ? calendarEventDisplay(event, calendars)
+      : event.display;
+  return {
+    ...event,
+    title: birthday ? birthdayName(event.title) : event.title,
+    kind: "event",
+    needs_review: false,
+    display,
+  };
 }
 
 export function calendarScheduleGroup(event: CalendarEvent, events: CalendarEvent[]) {
@@ -193,6 +234,7 @@ export function calendarEventDisplay(event: CalendarEvent, calendars: CalendarCa
   // Timed appointments always retain their event bar, including those in a work calendar.
   if (event.start_time) return "event";
   if (event.display && event.display !== "auto") return event.display;
+  if (isBirthdayMarker(event, calendars)) return "header";
   // Keep covers visible unless the user explicitly chooses a quieter display.
   if (event.images?.length) return "event";
   if (event.kind === "observance" || /\bpay\s*day\b/i.test(event.title)) return "header";

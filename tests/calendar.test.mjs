@@ -24,6 +24,9 @@ const {
   calendarDayHighlights,
   calendarScheduleGroup,
   calendarDraftScope,
+  birthdayName,
+  isBirthdayMarker,
+  normalizeCalendarEntry,
 } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 const base = {
   id: "test",
@@ -52,6 +55,36 @@ const rule = (frequency, interval = 1, until = null, weekdays = []) => ({
 });
 const dates = (event, from = "2027-01-01", to = "2027-12-31") =>
   expandEvents([event], from, to).map((e) => e.occurrence_date);
+
+test("birthdays use names, red date headers, and preserve parties and custom placement", () => {
+  const calendars = [{ id: "calendar", name: "Birthdays", color: "#2563eb" }];
+  const birthday = { ...base, title: "Mommy’s birthday", display: "auto" };
+  assert.equal(birthdayName(birthday.title), "Mommy");
+  assert.equal(birthdayName("Birthday: Sam"), "Sam");
+  assert.equal(birthdayName("Sam's 30th birthday"), "Sam");
+  assert.equal(calendarEventDisplay(birthday, calendars), "header");
+  assert.equal(calendarEventColors(birthday, calendars).entry, "#dc2626");
+  assert.equal(normalizeCalendarEntry(birthday, calendars).title, "Mommy");
+  assert.equal(
+    isBirthdayMarker({ ...birthday, title: "Mommy’s birthday party" }, calendars),
+    false,
+  );
+  assert.equal(isBirthdayMarker({ ...birthday, start_time: "14:00" }, calendars), false);
+  assert.equal(calendarEventDisplay({ ...birthday, display: "event" }, calendars), "event");
+  assert.equal(
+    calendarEventDisplay({ ...birthday, display: "background" }, calendars),
+    "background",
+  );
+});
+test("retiring legacy types preserves the existing appearance and dates", () => {
+  const old = { ...base, kind: "observance", needs_review: true };
+  const normalized = normalizeCalendarEntry(old, []);
+  assert.equal(normalized.kind, "event");
+  assert.equal(normalized.needs_review, false);
+  assert.equal(normalized.display, "header");
+  assert.equal(normalized.start_date, old.start_date);
+  assert.equal(normalizeCalendarEntry({ ...old, images: [{ id: "cover" }] }, []).display, "event");
+});
 
 test("work placement groups include exception weeks and exclude unrelated appointments", () => {
   const weekly = {

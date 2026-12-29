@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import {
   DEFAULT_CALENDARS,
+  normalizeCalendarEntry,
   type CalendarCategory,
   type CalendarData,
   type CalendarEvent,
@@ -44,7 +45,11 @@ export async function fetchCalendar(userId: string): Promise<CalendarData> {
       supabase.from("calendar_notes").select("*").eq("user_id", userId).order("id").range(from, to),
     ),
   ]);
-  return { calendars, events, notes };
+  return {
+    calendars,
+    events: events.map((event) => normalizeCalendarEntry(event, calendars)),
+    notes,
+  };
 }
 export async function ensureCalendars(userId: string) {
   const { error } = await supabase.from("calendars").upsert(
