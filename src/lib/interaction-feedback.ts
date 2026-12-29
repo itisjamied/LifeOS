@@ -4,7 +4,7 @@ export type FeedbackPreferences = { sound: boolean; haptics: boolean; volume: nu
 export const DEFAULT_FEEDBACK: FeedbackPreferences = { sound: true, haptics: true, volume: 0.35 };
 export const FEEDBACK_STORAGE_KEY = "lifeos-feedback-v1";
 export const FEEDBACK_ASSETS: Record<FeedbackKind, string> = {
-  tap: "/audio/tap-v1.mp3",
+  tap: "/audio/tap-v2.mp3",
   check: "/audio/check-v1.mp3",
   complete: "/audio/complete-v1.mp3",
 };
@@ -147,8 +147,7 @@ export function unlockFeedback() {
 
 export function playFeedback(
   kind: FeedbackKind,
-  // Everyday navigation/disclosure taps stay tactile; only checkoffs make sound.
-  { haptic = lastInputWasTouch, sound = kind !== "tap" } = {},
+  { haptic = lastInputWasTouch, sound = true } = {},
 ) {
   if (typeof window === "undefined" || document.hidden) return;
   const now = performance.now();

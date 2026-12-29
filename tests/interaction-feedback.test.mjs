@@ -184,7 +184,7 @@ test("feedback can be imported and called during server rendering", async () => 
   assert.equal(feedback.parseFeedbackPreferences({ volume: -1 }).volume, 0);
 });
 
-test("opening, closing and navigating stay silent while checkoffs keep their pop", async (t) => {
+test("navigation uses the soft tap while checkoffs keep their distinct pop", async (t) => {
   const state = browser(t);
   const feedback = await load();
   const dispose = feedback.initializeFeedback();
@@ -197,25 +197,26 @@ test("opening, closing and navigating stay silent while checkoffs keep their pop
   assert.equal(state.started().length, 0);
   state.emit("click", { target: new state.Element("a") });
   await flush();
-  assert.equal(state.started().length, 0);
+  assert.equal(state.started().length, 1);
+  assert.equal(state.started().at(-1).buffer.clip, 1);
   state.emit("click", { target: new state.Element("button") });
   state.emit("click", { target: new state.Element("button") });
   state.emit("change", { target: new state.Element("select") });
   await flush();
-  assert.equal(state.started().length, 0);
+  assert.equal(state.started().length, 2);
   const checkbox = new state.Element("input", "checkbox");
   checkbox.checked = true;
   state.emit("click", { target: checkbox });
   state.emit("change", { target: checkbox });
   await flush();
-  assert.equal(state.started().length, 1);
+  assert.equal(state.started().length, 3);
   assert.equal(state.started().at(-1).buffer.clip, 2);
   assert.equal(state.actualPulses().length, 5);
   const text = new state.Element("input", "text");
   state.emit("change", { target: text });
   state.emit("click", { target: new state.Element(), isTrusted: false });
   await flush();
-  assert.equal(state.started().length, 1);
+  assert.equal(state.started().length, 3);
   const silent = new state.Element();
   silent.silent = true;
   assert.equal(feedback.feedbackForControl(silent), null);
@@ -241,7 +242,7 @@ test("sound and haptics are independent, preferences sync and mouse/keyboard do 
   feedback.updateFeedbackPreferences({ sound: false });
   feedback.playFeedback("complete");
   await flush();
-  assert.equal(state.started().length, 0);
+  assert.equal(state.started().length, 1);
   assert.deepEqual(state.actualPulses().at(-1), [12, 35, 18]);
   assert.equal(JSON.parse(state.stored).sound, false);
   feedback.updateFeedbackPreferences({ haptics: false });
@@ -253,7 +254,7 @@ test("sound and haptics are independent, preferences sync and mouse/keyboard do 
   state.emit("keydown");
   feedback.playFeedback("complete");
   await flush();
-  assert.equal(state.started().length, 1);
+  assert.equal(state.started().length, 2);
   assert.equal(state.actualPulses().length, count);
   assert.equal(feedback.getFeedbackPreferences().volume, 0.7);
 });
