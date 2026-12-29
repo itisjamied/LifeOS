@@ -1,3 +1,4 @@
+import { LongTermGoals } from "@/components/long-term-goals";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -198,6 +199,7 @@ function GoalsPage() {
         title="Goals"
         actions={<ThemeToggle />}
       />
+      <LongTermGoals />
 
       <div className="mb-5 flex items-center justify-start gap-2">
         <button

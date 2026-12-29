@@ -1,3 +1,7 @@
+import { start2027Warmup, LIBRARY_2027 } from "@/lib/seed-2027";
+import { reportError } from "@/lib/lifeos-data";
+import { Link } from "@tanstack/react-router";
+import { NavigationSettings } from "@/components/navigation";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -28,6 +32,7 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
+  const [importing, setImporting] = useState(false);
   const [start, setStart] = useState<string>("");
   const [name, setName] = useState<string>("");
 
@@ -75,6 +80,40 @@ function SettingsPage() {
           Save
         </Button>
       </div>
+
+      <section className="surface mt-5 space-y-3 p-5">
+        <h2>🌱 hello, 2027</h2>
+        <p className="text-xs text-muted-foreground">
+          add {LIBRARY_2027.length} routines, their variants, goals, projects and curriculum plans
+          to this account. retire older routines from december 28, keeping their history. december
+          28–january 3 is a warm-up week; the maintenance cycle begins january 4. hair care
+          continues after your weekend rebraid.
+        </p>
+        <button
+          className="calendar-button"
+          disabled={importing || !user}
+          onClick={async () => {
+            setImporting(true);
+            try {
+              const count = await start2027Warmup(user!.id);
+              toast.success(`${count} new routines added; warm-up week is ready`);
+              void navigate({ to: "/today" });
+            } catch (e) {
+              toast.error(reportError(e));
+            } finally {
+              setImporting(false);
+            }
+          }}
+        >
+          {importing ? "adding routines…" : "start my warm-up week"}
+        </button>
+        <div className="flex gap-4 text-xs underline">
+          <Link to="/manage">edit routines</Link>
+          <Link to="/projects">projects & curriculum</Link>
+          <Link to="/nutrition">nutrition</Link>
+        </div>
+      </section>
+      <NavigationSettings />
 
       <div className="surface mt-5 p-5">
         <p className="mb-1 text-sm font-semibold text-foreground">Export stats</p>

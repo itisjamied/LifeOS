@@ -1,3 +1,4 @@
+import { formatCalendarTime } from "@/lib/calendar-time";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import {
   addDays,
@@ -42,7 +43,11 @@ function eventStyle(event: Occurrence, calendars: CalendarCategory[]): CSSProper
   return {
     "--entry-color": color,
     "--entry-calendar-color": calendar,
-    "--entry-ink": luminance > 0.179 ? "#111827" : "#ffffff",
+    "--entry-ink": color.startsWith("var(")
+      ? "var(--foreground)"
+      : luminance > 0.179
+        ? "#111827"
+        : "#ffffff",
   } as CSSProperties;
 }
 function highlightGradient(colors: string[], tint: number) {
@@ -178,7 +183,7 @@ export function DateStrip({
               type="button"
               className="calendar-entry-open"
               onClick={() => onEvent(event)}
-              title={`${event.title}${event.start_time ? ` · ${event.start_time}` : ""}`}
+              title={`${event.title}${event.start_time ? ` · ${formatCalendarTime(event.start_time)}` : ""}`}
             >
               {event.images?.[0] && (
                 <span className="calendar-entry-poster-frame">
@@ -187,7 +192,7 @@ export function DateStrip({
               )}
               <span className="calendar-entry-title">
                 {event.occurrence_date < dates[0] && "‹ "}
-                {event.start_time && `${event.start_time} `}
+                {event.start_time && `${formatCalendarTime(event.start_time)} `}
                 {event.title}
                 {event.occurrence_end > dates.at(-1)! && " ›"}
                 {(event.images?.length ?? 0) > 1 && (
@@ -399,7 +404,9 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
     .filter((e) => e.occurrence_date <= date && e.occurrence_end >= date)
     .sort(
       (a, b) =>
-        (a.start_time ?? "").localeCompare(b.start_time ?? "") || a.title.localeCompare(b.title),
+        Number(!!a.habit && !a.start_time) - Number(!!b.habit && !b.start_time) ||
+        (a.start_time ?? "").localeCompare(b.start_time ?? "") ||
+        a.title.localeCompare(b.title),
     );
   return (
     <section
@@ -422,6 +429,11 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
           <Plus className="h-4 w-4" /> Add entry
         </button>
       </div>
+      <p className="mb-3 text-xs text-muted-foreground">
+        🌷 routine time budget:{" "}
+        {events.reduce((sum, e) => sum + (e.habit?.skipped ? 0 : (e.habit?.duration ?? 0)), 0)} min
+        · timed and flexible
+      </p>
       {!events.length && (
         <div className="rounded-xl border border-dashed border-border py-12 text-center">
           <p className="font-medium">Room for something good.</p>
@@ -429,68 +441,77 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
         </div>
       )}
       <div className="space-y-3">
-        {events.map((event) => (
-          <div
-            key={event.key}
-            className="calendar-agenda-entry"
-            style={eventStyle(event, props.calendars)}
-          >
-            <button
-              type="button"
-              className="calendar-agenda-open"
-              onClick={() => props.onEvent(event)}
-            >
-              <span className="w-16 shrink-0 text-xs font-semibold">
-                {event.start_time ?? "All day"}
-                {event.end_time && (
-                  <span className="mt-1 block text-muted-foreground">{event.end_time}</span>
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">
-                  {isBirthdayMarker(event, props.calendars)
-                    ? `🎂 ${birthdayName(event.title)}`
-                    : event.title}
-                </span>
-                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {props.calendars.find((c) => c.id === event.calendar_id)?.name}
-                  {event.recurrence && <Repeat2 className="h-3 w-3" />}
-                  {event.occurrence_date !== event.occurrence_end && (
-                    <span>
-                      {event.occurrence_date} – {event.occurrence_end}
+        {events.map((event, index) => (
+          <div key={event.key}>
+            {(index === 0 ||
+              (!!event.habit && !event.start_time) !==
+                (!!events[index - 1].habit && !events[index - 1].start_time)) && (
+              <h3 className="mb-2 mt-4 text-xs text-muted-foreground">
+                {event.habit && !event.start_time
+                  ? "🌷 flexible routines"
+                  : "🗓️ scheduled & all-day"}
+              </h3>
+            )}
+            <div className="calendar-agenda-entry" style={eventStyle(event, props.calendars)}>
+              <button
+                type="button"
+                className="calendar-agenda-open"
+                onClick={() => props.onEvent(event)}
+              >
+                <span className="w-16 shrink-0 text-xs font-semibold">
+                  {formatCalendarTime(event.start_time) || (event.habit ? "flexible" : "All day")}
+                  {event.end_time && (
+                    <span className="mt-1 block text-muted-foreground">
+                      {formatCalendarTime(event.end_time)}
                     </span>
                   )}
                 </span>
-                {event.location && (
-                  <span className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                    <MapPin className="h-3 w-3" />
-                    {event.location}
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">
+                    {isBirthdayMarker(event, props.calendars)
+                      ? `🎂 ${birthdayName(event.title)}`
+                      : event.title}
                   </span>
-                )}
-                {event.notes && (
-                  <span className="mt-2 block whitespace-pre-wrap text-sm text-muted-foreground line-clamp-3">
-                    {event.notes}
-                  </span>
-                )}
-                {!!event.images?.length && (
-                  <span className="calendar-agenda-posters">
-                    {event.images.map((image) => (
-                      <span key={image.id} className="calendar-agenda-poster">
-                        <CalendarPoster image={image} showCredit={false} />
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {props.calendars.find((c) => c.id === event.calendar_id)?.name}
+                    {event.recurrence && <Repeat2 className="h-3 w-3" />}
+                    {event.occurrence_date !== event.occurrence_end && (
+                      <span>
+                        {event.occurrence_date} – {event.occurrence_end}
                       </span>
-                    ))}
+                    )}
                   </span>
-                )}
-              </span>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-            </button>
-            {event.images?.some((image) => "source" in image) && (
-              <div className="flex flex-wrap gap-3">
-                {event.images.map((image) => (
-                  <CalendarMediaCredit key={image.id} image={image} />
-                ))}
-              </div>
-            )}
+                  {event.location && (
+                    <span className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                      <MapPin className="h-3 w-3" />
+                      {event.location}
+                    </span>
+                  )}
+                  {event.notes && (
+                    <span className="mt-2 block whitespace-pre-wrap text-sm text-muted-foreground line-clamp-3">
+                      {event.notes}
+                    </span>
+                  )}
+                  {!!event.images?.length && (
+                    <span className="calendar-agenda-posters">
+                      {event.images.map((image) => (
+                        <span key={image.id} className="calendar-agenda-poster">
+                          <CalendarPoster image={image} showCredit={false} />
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </button>
+              {event.images?.some((image) => "source" in image) && (
+                <div className="flex flex-wrap gap-3">
+                  {event.images.map((image) => (
+                    <CalendarMediaCredit key={image.id} image={image} />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         ))}
       </div>

@@ -1,6 +1,7 @@
+import { fetchRoutineCompletions } from "./routine-data";
 import { format, isBefore, parseISO, startOfDay, subDays } from "date-fns";
 import type { FullTask } from "./routine-data";
-import { scheduleDayFor } from "./schedule";
+import { habitOnDate } from "./habit-model";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface TaskStats {
@@ -16,9 +17,8 @@ export interface TaskStats {
 
 /** A day counts against a task only if a variant is scheduled for that recurring day. */
 function isScheduledOn(ft: FullTask, date: Date, scheduleStart: Date): boolean {
-  const day = scheduleDayFor(date, scheduleStart);
-  const sched = ft.schedule.find((s) => s.schedule_slot === day);
-  return !!sched?.variant_id;
+  const o = habitOnDate(ft, format(date, "yyyy-MM-dd"), format(scheduleStart, "yyyy-MM-dd"));
+  return !!o && !o.skipped;
 }
 
 export async function computeStats(
@@ -28,21 +28,13 @@ export async function computeStats(
   windowDays = 90,
 ): Promise<TaskStats[]> {
   const since = format(subDays(new Date(), windowDays - 1), "yyyy-MM-dd");
-  const result = await supabase
-    .from("completions")
-    .select("task_id, date, done, skipped")
-    .eq("user_id", userId)
-    .gte("date", since);
-
-  let rows = result.data ?? [];
-  if (result.error && isMissingSkippedColumnError(result.error)) {
-    const fallback = await supabase
-      .from("completions")
-      .select("task_id, date, done")
-      .eq("user_id", userId)
-      .gte("date", since);
-    rows = (fallback.data ?? []).map((row) => ({ ...row, skipped: false }));
-  }
+  const rows = await fetchRoutineCompletions(
+    userId,
+    routine,
+    since,
+    format(new Date(), "yyyy-MM-dd"),
+    format(scheduleStart, "yyyy-MM-dd"),
+  );
 
   const doneSet = new Set(rows.filter((c) => c.done).map((c) => `${c.task_id}|${c.date}`));
   const skippedSet = new Set(rows.filter((c) => c.skipped).map((c) => `${c.task_id}|${c.date}`));
@@ -64,7 +56,12 @@ export async function computeStats(
       const d = subDays(today, i);
       if (isBefore(startOfDay(d), scheduleStartDay)) break;
       if (!isScheduledOn(ft, d, scheduleStart)) continue;
-      const key = `${ft.task.id}|${format(d, "yyyy-MM-dd")}`;
+      const occurrence = habitOnDate(
+        ft,
+        format(d, "yyyy-MM-dd"),
+        format(scheduleStart, "yyyy-MM-dd"),
+      );
+      const key = `${ft.task.id}|${occurrence?.originalDate ?? format(d, "yyyy-MM-dd")}`;
       if (skippedSet.has(key)) continue;
       const isDone = doneSet.has(key);
       if (i === 0 && !isDone) continue;

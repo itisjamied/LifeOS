@@ -1,3 +1,5 @@
+import { fetchRoutineCompletions } from "@/lib/routine-data";
+import { habitOnDate } from "@/lib/habit-model";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -96,7 +98,7 @@ function HomePage() {
 
         const slices = buildScoreSlices({
           routine,
-          completions: completionsByDate.get(todayKey) ?? [],
+          completions: [...completionsByDate.values()].flat(),
           profile,
           date: today,
           journalPages: journalPagesByDate.get(todayKey) ?? [],
@@ -110,7 +112,7 @@ function HomePage() {
             ? null
             : buildScoreSlices({
                 routine,
-                completions: completionsByDate.get(iso) ?? [],
+                completions: [...completionsByDate.values()].flat(),
                 profile,
                 date,
                 journalPages: journalPagesByDate.get(iso) ?? [],
@@ -175,11 +177,14 @@ function HomePage() {
 }
 
 async function fetchRoutineWeekState(userId: string, weekStart: string, weekEnd: string) {
-  const [routine, completions, profile] = await Promise.all([
-    fetchAllRoutine(userId),
-    fetchCompletionsForDateRange(userId, weekStart, weekEnd),
-    fetchProfile(userId),
-  ]);
+  const [routine, profile] = await Promise.all([fetchAllRoutine(userId), fetchProfile(userId)]);
+  const completions = await fetchRoutineCompletions(
+    userId,
+    routine,
+    weekStart,
+    weekEnd,
+    profile?.routine_start_date ?? weekStart,
+  );
   return { routine, completionsByDate: groupCompletionsByDate(completions), profile };
 }
 
@@ -302,21 +307,14 @@ function routineProgress(
   today: Date,
 ) {
   const start = profile?.routine_start_date ? parseISO(profile.routine_start_date) : today;
-  const slot = scheduleDayFor(today, start);
-  const scheduled = routine.flatMap((full) => {
-    const scheduledSlot = full.schedule.find((entry) => entry.schedule_slot === slot);
-    if (!scheduledSlot?.variant_id) return [];
-    return [full.task.id];
-  });
-  const skipped = scheduled.filter(
-    (taskId) => completions.find((completion) => completion.task_id === taskId)?.skipped,
-  ).length;
-  const activeScheduled = scheduled.filter(
-    (taskId) => !completions.find((completion) => completion.task_id === taskId)?.skipped,
-  );
-  const done = activeScheduled.filter(
-    (taskId) => completions.find((completion) => completion.task_id === taskId)?.done,
-  ).length;
+  const day = todayISO(today),
+    anchor = todayISO(start);
+  const scheduled = routine.map((ft) => habitOnDate(ft, day, anchor)).filter((o) => o !== null);
+  const completion = (o: NonNullable<ReturnType<typeof habitOnDate>>) =>
+    completions.find((c) => c.task_id === o.task.id && c.date === o.originalDate);
+  const skipped = scheduled.filter((o) => o.skipped || completion(o)?.skipped).length;
+  const activeScheduled = scheduled.filter((o) => !o.skipped && !completion(o)?.skipped);
+  const done = activeScheduled.filter((o) => completion(o)?.done).length;
   return {
     done,
     skipped,

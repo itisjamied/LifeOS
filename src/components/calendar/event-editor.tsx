@@ -1,3 +1,5 @@
+import { calendarTimeInputValue } from "@/lib/calendar-time";
+import { RecurrenceEditor } from "@/components/recurrence-editor";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { parseISO } from "date-fns";
 import { Check, ImagePlus, Repeat2, Trash2 } from "lucide-react";
@@ -50,7 +52,11 @@ export function EventEditor({
 }) {
   const [single, setSingle] = useState(false);
   const [matchSchedule, setMatchSchedule] = useState(false);
-  const [draft, setDraft] = useState(event);
+  const [draft, setDraft] = useState({
+    ...event,
+    start_time: calendarTimeInputValue(event.start_time) || null,
+    end_time: calendarTimeInputValue(event.end_time) || null,
+  });
   const schedule = calendarScheduleGroup(event, events);
   const canMatchSchedule =
     existing &&
@@ -304,8 +310,9 @@ export function EventEditor({
                 Start time
                 <input
                   type="time"
+                  step={60}
                   required
-                  value={draft.start_time}
+                  value={calendarTimeInputValue(draft.start_time)}
                   onChange={(e) => update({ start_time: e.target.value })}
                 />
               </label>
@@ -313,7 +320,8 @@ export function EventEditor({
                 End time (optional)
                 <input
                   type="time"
-                  value={draft.end_time ?? ""}
+                  step={60}
+                  value={calendarTimeInputValue(draft.end_time)}
                   onChange={(e) => update({ end_time: e.target.value || null })}
                 />
               </label>
@@ -323,101 +331,20 @@ export function EventEditor({
             </div>
           )}
           {!single && (
-            <label className="calendar-field">
-              Repeats
-              <select
-                value={draft.recurrence?.frequency ?? "none"}
-                onChange={(e) =>
-                  update({
-                    recurrence:
-                      e.target.value === "none"
-                        ? null
-                        : {
-                            frequency: e.target.value as "daily",
-                            interval: 1,
-                            until: null,
-                            weekdays: [parseISO(draft.start_date).getDay()],
-                          },
-                  })
-                }
-              >
-                <option value="none">Does not repeat</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </label>
-          )}
-          {draft.recurrence && (
-            <div className="rounded-xl border border-border p-3 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <label className="calendar-field">
-                  Every
-                  <input
-                    type="number"
-                    min={1}
-                    max={365}
-                    required
-                    value={draft.recurrence.interval}
-                    onChange={(e) =>
-                      update({
-                        recurrence: { ...draft.recurrence!, interval: Number(e.target.value) },
-                      })
-                    }
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    {draft.recurrence.frequency === "daily"
-                      ? "day(s)"
-                      : draft.recurrence.frequency === "weekly"
-                        ? "week(s)"
-                        : draft.recurrence.frequency === "monthly"
-                          ? "month(s)"
-                          : "year(s)"}
-                  </span>
-                </label>
-                <CalendarDatePicker
-                  label="Until (optional)"
-                  optional
-                  align="right"
-                  min={draft.start_date}
-                  value={draft.recurrence.until ?? ""}
-                  onChange={(value) =>
-                    update({
-                      recurrence: { ...draft.recurrence!, until: value || null },
-                    })
-                  }
-                />
-              </div>
-              {draft.recurrence.frequency === "weekly" && (
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Repeat weekdays">
-                  {[1, 2, 3, 4, 5, 6, 0].map((day) => (
-                    <label key={day} className="flex items-center gap-1 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={draft.recurrence!.weekdays.includes(day)}
-                        onChange={(e) =>
-                          update({
-                            recurrence: {
-                              ...draft.recurrence!,
-                              weekdays: e.target.checked
-                                ? [...draft.recurrence!.weekdays, day]
-                                : draft.recurrence!.weekdays.filter((d) => d !== day),
-                            },
-                          })
-                        }
-                      />
-                      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day]}
-                    </label>
-                  ))}
-                </div>
-              )}
-              {["monthly", "yearly"].includes(draft.recurrence.frequency) && (
-                <p className="text-xs text-muted-foreground">
-                  Dates that don't exist in a month or year are skipped.
-                </p>
-              )}
-            </div>
+            <RecurrenceEditor
+              value={draft.recurrence ? { ...draft.recurrence, start: draft.start_date } : null}
+              onChange={(rule) =>
+                update({
+                  recurrence: rule,
+                  ...(rule
+                    ? {
+                        start_date: rule.start,
+                        end_date: draft.end_date < rule.start ? rule.start : draft.end_date,
+                      }
+                    : {}),
+                })
+              }
+            />
           )}
           <label className="calendar-field">
             Location

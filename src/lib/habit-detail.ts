@@ -1,6 +1,7 @@
+import { fetchRoutineCompletions } from "./routine-data";
 import { addDays, format, isBefore, isToday, startOfDay, subDays } from "date-fns";
 import type { FullTask } from "./routine-data";
-import { scheduleDayFor } from "./schedule";
+import { habitOnDate } from "./habit-model";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface DayEntry {
@@ -22,25 +23,13 @@ export async function fetchHabitHistory(
   const lastDate = startDate ? addDays(firstDate, windowDays - 1) : new Date();
   const since = format(firstDate, "yyyy-MM-dd");
   const until = format(lastDate, "yyyy-MM-dd");
-  const result = await supabase
-    .from("completions")
-    .select("date, done, skipped")
-    .eq("user_id", userId)
-    .eq("task_id", ft.task.id)
-    .gte("date", since)
-    .lte("date", until);
-
-  let rows = result.data ?? [];
-  if (result.error && isMissingSkippedColumnError(result.error)) {
-    const fallback = await supabase
-      .from("completions")
-      .select("date, done")
-      .eq("user_id", userId)
-      .eq("task_id", ft.task.id)
-      .gte("date", since)
-      .lte("date", until);
-    rows = (fallback.data ?? []).map((row) => ({ ...row, skipped: false }));
-  }
+  const rows = await fetchRoutineCompletions(
+    userId,
+    [ft],
+    since,
+    until,
+    format(scheduleStart, "yyyy-MM-dd"),
+  );
 
   const doneSet = new Set(rows.filter((c) => c.done).map((c) => c.date));
   const skippedSet = new Set(rows.filter((c) => c.skipped).map((c) => c.date));
@@ -50,16 +39,19 @@ export async function fetchHabitHistory(
   const entries: DayEntry[] = [];
   for (let i = 0; i < windowDays; i++) {
     const d = startDate ? addDays(firstDate, i) : subDays(today, windowDays - 1 - i);
-    const day = scheduleDayFor(d, scheduleStart);
-    const sched = ft.schedule.find((s) => s.schedule_slot === day);
+    const occurrence = habitOnDate(
+      ft,
+      format(d, "yyyy-MM-dd"),
+      format(scheduleStart, "yyyy-MM-dd"),
+    );
     const iso = format(d, "yyyy-MM-dd");
     const isBeforeScheduleStart = isBefore(startOfDay(d), scheduleStartDay);
     entries.push({
       date: d,
       iso,
-      scheduled: !isBeforeScheduleStart && !!sched?.variant_id,
-      done: doneSet.has(iso),
-      skipped: skippedSet.has(iso),
+      scheduled: !isBeforeScheduleStart && !!occurrence,
+      done: doneSet.has(occurrence?.originalDate ?? iso),
+      skipped: !!occurrence?.skipped || skippedSet.has(occurrence?.originalDate ?? iso),
     });
   }
   return entries;

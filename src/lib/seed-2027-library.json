@@ -1,0 +1,2227 @@
+[
+  {
+    "key": "2027-morning-oral-care",
+    "name": "🪥 morning oral care",
+    "category": "🦷 oral care",
+    "color": "routine-oral",
+    "time": "am",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "morning oral care",
+        "steps": ["brush teeth", "scrape tongue"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["brush teeth", "scrape tongue"],
+        "recovery_steps": ["brush teeth"],
+        "symbol": "🪥"
+      }
+    ],
+    "aliases": ["oral am"]
+  },
+  {
+    "key": "2027-evening-oral-care",
+    "name": "🌙 evening oral care",
+    "category": "🦷 oral care",
+    "color": "routine-oral",
+    "time": "pm",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "evening oral care",
+        "steps": [
+          "floss using the c-method",
+          "brush teeth",
+          "scrape tongue",
+          "use prescribed fluoride as directed"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["floss using the c-method", "brush teeth"],
+        "recovery_steps": ["floss using the c-method"],
+        "symbol": "🌙"
+      }
+    ],
+    "aliases": ["oral pm"]
+  },
+  {
+    "key": "2027-morning-skincare",
+    "name": "☀️ morning skincare",
+    "category": "🫧 skincare",
+    "color": "routine-skin-am",
+    "time": "am",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "morning skincare",
+        "steps": ["hydrating cleanser", "vitamin c", "beta-glucan", "moisturizer", "sunscreen"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["hydrating cleanser", "vitamin c"],
+        "recovery_steps": ["hydrating cleanser"],
+        "symbol": "☀️"
+      }
+    ],
+    "aliases": ["skin am"]
+  },
+  {
+    "key": "2027-midday-skincare",
+    "name": "🌤️ midday skincare",
+    "category": "🫧 skincare",
+    "color": "routine-skin-am",
+    "time": "other",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "midday skincare",
+        "steps": ["refresh moisturizer if needed", "reapply sunscreen as needed"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": ["refresh moisturizer if needed", "reapply sunscreen as needed"],
+        "low_energy_steps": [],
+        "recovery_steps": [],
+        "symbol": "🌤️"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-evening-skincare",
+    "name": "🌙 evening skincare",
+    "category": "🫧 skincare",
+    "color": "routine-skin-am",
+    "time": "pm",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": null,
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "regular skincare",
+        "steps": ["oil cleanse", "water-based cleanser", "beta-glucan", "heavy moisturizer"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [2, 4, 6]
+        },
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["oil cleanse", "water-based cleanser"],
+        "recovery_steps": ["oil cleanse"],
+        "symbol": "🌙"
+      },
+      {
+        "label": "tretinoin night",
+        "steps": [
+          "oil cleanse",
+          "water-based cleanser",
+          "allow skin to dry",
+          "apply tretinoin as prescribed",
+          "moisturize"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [1, 3, 5]
+        },
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 1,
+        "optional_steps": [],
+        "low_energy_steps": ["oil cleanse", "water-based cleanser"],
+        "recovery_steps": ["oil cleanse"],
+        "symbol": "🌙"
+      },
+      {
+        "label": "face mask night",
+        "steps": [
+          "oil cleanse",
+          "water-based cleanser",
+          "hydrating face mask",
+          "beta-glucan",
+          "heavy moisturizer"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [0]
+        },
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 2,
+        "optional_steps": [],
+        "low_energy_steps": ["oil cleanse", "water-based cleanser"],
+        "recovery_steps": ["oil cleanse"],
+        "symbol": "🌙"
+      },
+      {
+        "label": "gentle recovery night",
+        "steps": ["gentle cleanse", "moisturizer"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": []
+        },
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 3,
+        "optional_steps": [],
+        "low_energy_steps": ["gentle cleanse", "moisturizer"],
+        "recovery_steps": ["gentle cleanse"],
+        "symbol": "🌙"
+      }
+    ],
+    "aliases": ["skin pm", "skincare"]
+  },
+  {
+    "key": "2027-monthly-facial-reset",
+    "name": "🪞 monthly facial reset",
+    "category": "🫧 skincare",
+    "color": "routine-skin-am",
+    "time": "any",
+    "calendar": true,
+    "duration": 20,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-04",
+      "frequency": "cycle",
+      "interval": 1,
+      "until": null,
+      "weekdays": [],
+      "cycleLength": 28,
+      "cycleDays": [23]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "monthly facial reset",
+        "steps": [
+          "assess skin condition",
+          "dermaplane only if skin is suitable",
+          "apply gentle hydrating skincare",
+          "adjust surrounding active skincare treatments as needed"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [
+          "dermaplane only if skin is suitable",
+          "adjust surrounding active skincare treatments as needed"
+        ],
+        "low_energy_steps": ["assess skin condition", "apply gentle hydrating skincare"],
+        "recovery_steps": ["assess skin condition"],
+        "symbol": "🪞"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-morning-body-care",
+    "name": "🚿 morning body care",
+    "category": "🧴 body care",
+    "color": "routine-shower",
+    "time": "am",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "morning body care",
+        "steps": [
+          "hydrating body wash",
+          "body moisturizer",
+          "body sunscreen on exposed skin",
+          "deodorant"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["hydrating body wash", "body moisturizer"],
+        "recovery_steps": ["hydrating body wash"],
+        "symbol": "🚿"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-evening-body-care",
+    "name": "🧸 evening body care",
+    "category": "🧴 body care",
+    "color": "routine-shower",
+    "time": "pm",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": null,
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "regular",
+        "steps": [
+          "salicylic acid wash on back and shoulders as tolerated",
+          "cleanse underarms",
+          "benzoyl peroxide wash on underarms as tolerated",
+          "body moisturizer",
+          "urea cream or oil on dry areas",
+          "antiperspirant on dry skin"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [0, 1, 2, 3, 4, 6]
+        },
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [
+          "salicylic acid wash on back and shoulders as tolerated",
+          "benzoyl peroxide wash on underarms as tolerated"
+        ],
+        "low_energy_steps": ["cleanse underarms", "body moisturizer"],
+        "recovery_steps": ["cleanse underarms"],
+        "symbol": "🧸"
+      },
+      {
+        "label": "gentle",
+        "steps": [
+          "gentle body cleanse",
+          "body moisturizer",
+          "avoid irritating products on freshly treated skin"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [5]
+        },
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 1,
+        "optional_steps": [],
+        "low_energy_steps": ["gentle body cleanse", "body moisturizer"],
+        "recovery_steps": ["gentle body cleanse"],
+        "symbol": "🧸"
+      }
+    ],
+    "aliases": ["shower pm", "shower"]
+  },
+  {
+    "key": "2027-hair-removal",
+    "name": "🪒 hair removal",
+    "category": "🧴 body care",
+    "color": "routine-shower",
+    "time": "any",
+    "calendar": true,
+    "duration": 30,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-04",
+      "frequency": "cycle",
+      "interval": 1,
+      "until": null,
+      "weekdays": [],
+      "cycleLength": 28,
+      "cycleDays": [5, 12, 19, 26]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "hair removal",
+        "steps": [
+          "check skin condition",
+          "use veet sensitive or preferred hair removal method as directed",
+          "rinse thoroughly",
+          "apply gentle moisturizer"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": [
+          "check skin condition",
+          "use veet sensitive or preferred hair removal method as directed"
+        ],
+        "recovery_steps": ["check skin condition"],
+        "symbol": "🪒"
+      }
+    ],
+    "aliases": ["shave"]
+  },
+  {
+    "key": "2027-weekly-body-reset",
+    "name": "🧖🏽‍♀️ weekly body reset",
+    "category": "🧴 body care",
+    "color": "routine-shower",
+    "time": "any",
+    "calendar": true,
+    "duration": 30,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-04",
+      "frequency": "cycle",
+      "interval": 1,
+      "until": null,
+      "weekdays": [],
+      "cycleLength": 28,
+      "cycleDays": [7, 14, 21, 28]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "weekly body reset",
+        "steps": [
+          "full-body exfoliation if skin is suitable",
+          "full-body skin check",
+          "deep moisturize",
+          "seal moisture with body oil if desired",
+          "overnight foot treatment",
+          "put on moisturizing socks"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [
+          "full-body exfoliation if skin is suitable",
+          "seal moisture with body oil if desired"
+        ],
+        "low_energy_steps": ["full-body skin check", "deep moisturize"],
+        "recovery_steps": ["full-body skin check"],
+        "symbol": "🧖🏽‍♀️"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-morning-hair-care",
+    "name": "🌷 morning hair care",
+    "category": "🎀 hair care",
+    "color": "routine-haircare",
+    "time": "am",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "protective style",
+        "steps": [
+          "lightly mist hair or scalp as needed",
+          "apply oil as needed",
+          "refresh hairstyle"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": ["lightly mist hair or scalp as needed", "apply oil as needed"],
+        "low_energy_steps": ["refresh hairstyle"],
+        "recovery_steps": ["refresh hairstyle"],
+        "symbol": "🌷"
+      },
+      {
+        "label": "natural hair",
+        "steps": ["lightly moisturize hair", "gently refresh or style hair", "seal ends as needed"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": []
+        },
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 1,
+        "optional_steps": ["seal ends as needed"],
+        "low_energy_steps": ["lightly moisturize hair", "gently refresh or style hair"],
+        "recovery_steps": ["lightly moisturize hair"],
+        "symbol": "🌷"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-evening-hair-care",
+    "name": "🌙 evening hair care",
+    "category": "🎀 hair care",
+    "color": "routine-haircare",
+    "time": "pm",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "protective style",
+        "steps": ["secure hairstyle", "protect hair with satin bonnet or scarf"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["secure hairstyle", "protect hair with satin bonnet or scarf"],
+        "recovery_steps": ["secure hairstyle"],
+        "symbol": "🌙"
+      },
+      {
+        "label": "natural hair",
+        "steps": [
+          "gently detangle as needed",
+          "put hair into protective sleeping style",
+          "put on satin bonnet or scarf"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": []
+        },
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 1,
+        "optional_steps": ["gently detangle as needed"],
+        "low_energy_steps": [
+          "put hair into protective sleeping style",
+          "put on satin bonnet or scarf"
+        ],
+        "recovery_steps": ["put hair into protective sleeping style"],
+        "symbol": "🌙"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-hair-wash-day",
+    "name": "🫧 hair wash day",
+    "category": "🎀 hair care",
+    "color": "routine-haircare",
+    "time": "any",
+    "calendar": true,
+    "duration": null,
+    "start_time": null,
+    "recurrence": null,
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "weekly wash",
+        "steps": [
+          "oil ends for 30+ minutes",
+          "shampoo scalp in sections",
+          "condition",
+          "gently detangle",
+          "rinse",
+          "dry with a t-shirt",
+          "apply leave-in conditioner",
+          "seal ends with oil",
+          "protective style or braid"
+        ],
+        "recurrence": {
+          "start": "2027-01-04",
+          "frequency": "cycle",
+          "interval": 1,
+          "until": null,
+          "weekdays": [],
+          "cycleLength": 28,
+          "cycleDays": [7, 14, 21]
+        },
+        "duration": 60,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["oil ends for 30+ minutes", "shampoo scalp in sections"],
+        "recovery_steps": ["oil ends for 30+ minutes"],
+        "symbol": "🫧"
+      },
+      {
+        "label": "monthly deep wash",
+        "steps": [
+          "remove protective style if due",
+          "pre-wash detangle",
+          "clarifying shampoo",
+          "towel dry",
+          "apply k18 if scheduled and appropriate",
+          "wait four minutes when using k18",
+          "deep condition if appropriate and compatible with treatment instructions",
+          "detangle and rinse conditioner if used",
+          "apply leave-in conditioner",
+          "seal with oil",
+          "prepare or install next hairstyle"
+        ],
+        "recurrence": {
+          "start": "2027-01-04",
+          "frequency": "cycle",
+          "interval": 1,
+          "until": null,
+          "weekdays": [],
+          "cycleLength": 28,
+          "cycleDays": [28]
+        },
+        "duration": 120,
+        "calendar": null,
+        "start_time": null,
+        "priority": 1,
+        "optional_steps": [
+          "deep condition if appropriate and compatible with treatment instructions",
+          "detangle and rinse conditioner if used"
+        ],
+        "low_energy_steps": ["remove protective style if due", "pre-wash detangle"],
+        "recovery_steps": ["remove protective style if due"],
+        "symbol": "🫧"
+      },
+      {
+        "label": "protective style wash",
+        "steps": [
+          "cleanse scalp as appropriate for the style",
+          "rinse carefully",
+          "dry hair and scalp thoroughly",
+          "refresh protective style"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": []
+        },
+        "duration": 60,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["cleanse scalp as appropriate for the style", "rinse carefully"],
+        "recovery_steps": ["cleanse scalp as appropriate for the style"],
+        "symbol": "🫧"
+      },
+      {
+        "label": "natural hair wash",
+        "steps": [
+          "shampoo scalp",
+          "condition and detangle",
+          "rinse",
+          "apply leave-in conditioner",
+          "gently dry and style"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": []
+        },
+        "duration": 90,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["shampoo scalp", "condition and detangle"],
+        "recovery_steps": ["shampoo scalp"],
+        "symbol": "🫧"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-quarterly-hair-trim",
+    "name": "✂️ quarterly hair trim",
+    "category": "🎀 hair care",
+    "color": "routine-haircare",
+    "time": "any",
+    "calendar": true,
+    "duration": 45,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "quarterly",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "quarterly hair trim",
+        "steps": ["assess hair ends", "trim or schedule haircut if needed"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": ["trim or schedule haircut if needed"],
+        "low_energy_steps": ["assess hair ends"],
+        "recovery_steps": ["assess hair ends"],
+        "symbol": "✂️"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-lash-maintenance",
+    "name": "🎀 lash maintenance",
+    "category": "👁️ lashes and brows",
+    "color": "routine-makeup",
+    "time": "any",
+    "calendar": true,
+    "duration": null,
+    "start_time": null,
+    "recurrence": null,
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "lash application",
+        "steps": ["clean and dry natural lashes", "apply lash clusters"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [1]
+        },
+        "duration": 25,
+        "calendar": true,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["clean and dry natural lashes", "apply lash clusters"],
+        "recovery_steps": ["clean and dry natural lashes"],
+        "symbol": "🎀"
+      },
+      {
+        "label": "lash check",
+        "steps": ["gently cleanse lash line", "check clusters"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [2]
+        },
+        "duration": null,
+        "calendar": false,
+        "start_time": null,
+        "priority": 1,
+        "optional_steps": [],
+        "low_energy_steps": ["gently cleanse lash line", "check clusters"],
+        "recovery_steps": ["gently cleanse lash line"],
+        "symbol": "🎀"
+      },
+      {
+        "label": "lash cleanse",
+        "steps": ["gently cleanse lashes", "check lash line"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [3]
+        },
+        "duration": null,
+        "calendar": false,
+        "start_time": null,
+        "priority": 2,
+        "optional_steps": [],
+        "low_energy_steps": ["gently cleanse lashes", "check lash line"],
+        "recovery_steps": ["gently cleanse lashes"],
+        "symbol": "🎀"
+      },
+      {
+        "label": "lash refresh",
+        "steps": [
+          "safely remove remaining clusters if needed",
+          "cleanse and dry natural lashes",
+          "apply fresh clusters"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [4]
+        },
+        "duration": 25,
+        "calendar": true,
+        "start_time": null,
+        "priority": 3,
+        "optional_steps": ["safely remove remaining clusters if needed"],
+        "low_energy_steps": ["cleanse and dry natural lashes", "apply fresh clusters"],
+        "recovery_steps": ["cleanse and dry natural lashes"],
+        "symbol": "🎀"
+      },
+      {
+        "label": "lash removal",
+        "steps": [
+          "safely remove clusters using appropriate remover",
+          "cleanse natural lashes",
+          "assess lash condition"
+        ],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [5]
+        },
+        "duration": 20,
+        "calendar": true,
+        "start_time": null,
+        "priority": 4,
+        "optional_steps": [],
+        "low_energy_steps": [
+          "safely remove clusters using appropriate remover",
+          "cleanse natural lashes"
+        ],
+        "recovery_steps": ["safely remove clusters using appropriate remover"],
+        "symbol": "🎀"
+      },
+      {
+        "label": "lash recovery",
+        "steps": ["gently cleanse lashes", "keep lashes bare"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [6, 0]
+        },
+        "duration": null,
+        "calendar": false,
+        "start_time": null,
+        "priority": 5,
+        "optional_steps": [],
+        "low_energy_steps": ["gently cleanse lashes", "keep lashes bare"],
+        "recovery_steps": ["gently cleanse lashes"],
+        "symbol": "🎀"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-morning-brows",
+    "name": "🤎 morning brows",
+    "category": "👁️ lashes and brows",
+    "color": "routine-makeup",
+    "time": "am",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "morning brows",
+        "steps": ["brush brows", "apply brow gel"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["brush brows", "apply brow gel"],
+        "recovery_steps": ["brush brows"],
+        "symbol": "🤎"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-evening-brows",
+    "name": "🌙 evening brows",
+    "category": "👁️ lashes and brows",
+    "color": "routine-makeup",
+    "time": "pm",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "evening brows",
+        "steps": ["cleanse brows", "apply brow serum if used"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": ["apply brow serum if used"],
+        "low_energy_steps": ["cleanse brows"],
+        "recovery_steps": ["cleanse brows"],
+        "symbol": "🌙"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-brow-reset",
+    "name": "🪞 brow reset",
+    "category": "👁️ lashes and brows",
+    "color": "routine-makeup",
+    "time": "any",
+    "calendar": true,
+    "duration": 30,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-04",
+      "frequency": "cycle",
+      "interval": 1,
+      "until": null,
+      "weekdays": [],
+      "cycleLength": 28,
+      "cycleDays": [20]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "brow reset",
+        "steps": ["assess brow shape", "shape and remove stray hairs", "tint brows if appropriate"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": ["tint brows if appropriate"],
+        "low_energy_steps": ["assess brow shape", "shape and remove stray hairs"],
+        "recovery_steps": ["assess brow shape"],
+        "symbol": "🪞"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-brow-lamination",
+    "name": "🎀 brow lamination",
+    "category": "👁️ lashes and brows",
+    "color": "routine-makeup",
+    "time": "any",
+    "calendar": true,
+    "duration": 45,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "quarterly",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "brow lamination",
+        "steps": ["assess brow condition", "laminate brows or attend appointment if appropriate"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": ["laminate brows or attend appointment if appropriate"],
+        "low_energy_steps": ["assess brow condition"],
+        "recovery_steps": ["assess brow condition"],
+        "symbol": "🎀"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-daily-hand-care",
+    "name": "🌷 daily hand care",
+    "category": "💅 hands and nails",
+    "color": "routine-nails",
+    "time": "any",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "daily hand care",
+        "steps": [
+          "cleanse nails with nail brush",
+          "apply cuticle oil",
+          "moisturize hands",
+          "apply hand sunscreen during the day"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["cleanse nails with nail brush", "apply cuticle oil"],
+        "recovery_steps": ["cleanse nails with nail brush"],
+        "symbol": "🌷"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-manicure-reset",
+    "name": "💅 manicure reset",
+    "category": "💅 hands and nails",
+    "color": "routine-nails",
+    "time": "any",
+    "calendar": true,
+    "duration": null,
+    "start_time": null,
+    "recurrence": null,
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "removal",
+        "steps": [
+          "safely remove press-ons",
+          "use adhesive-compatible removal method",
+          "cleanse natural nails",
+          "apply hand cream",
+          "apply cuticle oil"
+        ],
+        "recurrence": {
+          "start": "2027-01-04",
+          "frequency": "cycle",
+          "interval": 1,
+          "until": null,
+          "weekdays": [],
+          "cycleLength": 28,
+          "cycleDays": [12, 26]
+        },
+        "duration": 30,
+        "calendar": true,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["safely remove press-ons", "use adhesive-compatible removal method"],
+        "recovery_steps": ["safely remove press-ons"],
+        "symbol": "💅"
+      },
+      {
+        "label": "recovery",
+        "steps": [
+          "inspect natural nails",
+          "apply cuticle oil",
+          "moisturize hands",
+          "keep nails bare"
+        ],
+        "recurrence": {
+          "start": "2027-01-04",
+          "frequency": "cycle",
+          "interval": 1,
+          "until": null,
+          "weekdays": [],
+          "cycleLength": 28,
+          "cycleDays": [13, 27]
+        },
+        "duration": 5,
+        "calendar": false,
+        "start_time": null,
+        "priority": 1,
+        "optional_steps": [],
+        "low_energy_steps": ["inspect natural nails", "apply cuticle oil"],
+        "recovery_steps": ["inspect natural nails"],
+        "symbol": "💅"
+      },
+      {
+        "label": "application",
+        "steps": [
+          "trim nails if needed",
+          "shape with fine-grit glass file",
+          "use cuticle remover as directed",
+          "minimally buff if required",
+          "cleanse and dehydrate nail plate",
+          "size press-ons",
+          "apply press-ons"
+        ],
+        "recurrence": {
+          "start": "2027-01-04",
+          "frequency": "cycle",
+          "interval": 1,
+          "until": null,
+          "weekdays": [],
+          "cycleLength": 28,
+          "cycleDays": [14, 28]
+        },
+        "duration": 45,
+        "calendar": true,
+        "start_time": null,
+        "priority": 2,
+        "optional_steps": ["trim nails if needed"],
+        "low_energy_steps": ["shape with fine-grit glass file", "use cuticle remover as directed"],
+        "recovery_steps": ["shape with fine-grit glass file"],
+        "symbol": "💅"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-evening-foot-care",
+    "name": "🧦 evening foot care",
+    "category": "💅 hands and nails",
+    "color": "routine-nails",
+    "time": "pm",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "evening foot care",
+        "steps": [
+          "cleanse feet and toenails",
+          "dry feet thoroughly",
+          "apply heavy moisturizer",
+          "put on moisturizing socks"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["cleanse feet and toenails", "dry feet thoroughly"],
+        "recovery_steps": ["cleanse feet and toenails"],
+        "symbol": "🧦"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-monthly-pedicure",
+    "name": "🤍 monthly pedicure",
+    "category": "💅 hands and nails",
+    "color": "routine-nails",
+    "time": "any",
+    "calendar": true,
+    "duration": 45,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-04",
+      "frequency": "cycle",
+      "interval": 1,
+      "until": null,
+      "weekdays": [],
+      "cycleLength": 28,
+      "cycleDays": [6]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "monthly pedicure",
+        "steps": [
+          "remove old polish",
+          "trim and file toenails straight across",
+          "gently manage cuticles",
+          "cleanse and dry nails",
+          "apply base coat",
+          "apply two layers of white polish",
+          "apply glossy top coat",
+          "allow polish to dry",
+          "apply cuticle oil and moisturizer"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["remove old polish", "trim and file toenails straight across"],
+        "recovery_steps": ["remove old polish"],
+        "symbol": "🤍"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-fitness-class",
+    "name": "🏋🏽‍♀️ fitness class",
+    "category": "💪 fitness",
+    "color": "routine-after",
+    "time": "any",
+    "calendar": true,
+    "duration": null,
+    "start_time": null,
+    "recurrence": null,
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "full-body strength",
+        "steps": ["get ready for class", "full-body strength"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [1, 3]
+        },
+        "duration": 60,
+        "calendar": true,
+        "start_time": "07:30",
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["get ready for class", "full-body strength"],
+        "recovery_steps": ["get ready for class"],
+        "symbol": "🏋🏽‍♀️"
+      },
+      {
+        "label": "reformer pilates",
+        "steps": ["get ready for class", "reformer pilates"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [2, 4]
+        },
+        "duration": 60,
+        "calendar": true,
+        "start_time": "07:00",
+        "priority": 1,
+        "optional_steps": [],
+        "low_energy_steps": ["get ready for class", "reformer pilates"],
+        "recovery_steps": ["get ready for class"],
+        "symbol": "🏋🏽‍♀️"
+      },
+      {
+        "label": "full-body deep stretch",
+        "steps": ["get ready for class", "full-body deep stretch"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [5]
+        },
+        "duration": 60,
+        "calendar": true,
+        "start_time": "08:00",
+        "priority": 2,
+        "optional_steps": [],
+        "low_energy_steps": ["get ready for class", "full-body deep stretch"],
+        "recovery_steps": ["get ready for class"],
+        "symbol": "🏋🏽‍♀️"
+      },
+      {
+        "label": "candlelit vinyasa",
+        "steps": ["get ready for class", "candlelit vinyasa"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [0]
+        },
+        "duration": 60,
+        "calendar": true,
+        "start_time": null,
+        "priority": 3,
+        "optional_steps": [],
+        "low_energy_steps": ["get ready for class", "candlelit vinyasa"],
+        "recovery_steps": ["get ready for class"],
+        "symbol": "🏋🏽‍♀️"
+      },
+      {
+        "label": "rest and recovery",
+        "steps": ["rest and recover"],
+        "recurrence": {
+          "start": "2027-01-01",
+          "frequency": "weekly",
+          "interval": 1,
+          "until": null,
+          "weekdays": [6]
+        },
+        "duration": null,
+        "calendar": false,
+        "start_time": null,
+        "priority": 5,
+        "optional_steps": [],
+        "low_energy_steps": ["rest and recover"],
+        "recovery_steps": ["rest and recover"],
+        "symbol": "🏋🏽‍♀️"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-preworkout-prep",
+    "name": "🍓 pre-workout prep",
+    "category": "💪 fitness",
+    "color": "routine-after",
+    "time": "am",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [1, 2, 3, 4, 5, 0]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "preworkout prep",
+        "steps": [
+          "grab a small snack",
+          "drink water",
+          "get dressed for class",
+          "walk to fitness studio"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["grab a small snack", "drink water"],
+        "recovery_steps": ["grab a small snack"],
+        "symbol": "🍓"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-evening-mobility",
+    "name": "🧘🏽‍♀️ evening mobility",
+    "category": "💪 fitness",
+    "color": "routine-after",
+    "time": "pm",
+    "calendar": false,
+    "duration": 10,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "evening mobility",
+        "steps": [
+          "gentle lower-body stretches",
+          "back and shoulder stretches",
+          "relax and wind down"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["gentle lower-body stretches", "back and shoulder stretches"],
+        "recovery_steps": ["gentle lower-body stretches"],
+        "symbol": "🧘🏽‍♀️"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-workday-food-prep",
+    "name": "🥪 workday food prep",
+    "category": "🍓 nutrition",
+    "color": "routine-skin-am",
+    "time": "am",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [1, 2, 3, 4, 5]
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "workday food prep",
+        "steps": ["eat breakfast", "pack lunch for work", "fill water bottle"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["eat breakfast", "pack lunch for work"],
+        "recovery_steps": ["eat breakfast"],
+        "symbol": "🥪"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-daily-nutrition-checkin",
+    "name": "🍎 daily nutrition check-in",
+    "category": "🍓 nutrition",
+    "color": "routine-skin-am",
+    "time": "any",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "daily nutrition checkin",
+        "steps": [
+          "log meals and snacks",
+          "review calorie intake",
+          "review protein intake",
+          "review fiber intake",
+          "review fruit and vegetable intake",
+          "review hydration"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["log meals and snacks", "review calorie intake"],
+        "recovery_steps": ["log meals and snacks"],
+        "symbol": "🍎"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-grocery-reset",
+    "name": "🛒 grocery reset",
+    "category": "🍓 nutrition",
+    "color": "routine-skin-am",
+    "time": "any",
+    "calendar": true,
+    "duration": 60,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [6]
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "grocery reset",
+        "steps": [
+          "check fridge, freezer and pantry",
+          "choose meals for upcoming week",
+          "plan two fish meals",
+          "make grocery list",
+          "grocery shopping",
+          "organize groceries"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["check fridge, freezer and pantry", "choose meals for upcoming week"],
+        "recovery_steps": ["check fridge, freezer and pantry"],
+        "symbol": "🛒"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-sunday-meal-prep",
+    "name": "🥗 sunday meal prep",
+    "category": "🍓 nutrition",
+    "color": "routine-skin-am",
+    "time": "any",
+    "calendar": true,
+    "duration": 60,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [0]
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "sunday meal prep",
+        "steps": [
+          "prepare fruit",
+          "prepare vegetables",
+          "prepare proteins",
+          "prepare work lunches",
+          "restock grab-and-go snacks"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["prepare fruit", "prepare vegetables"],
+        "recovery_steps": ["prepare fruit"],
+        "symbol": "🥗"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-cookbook-club",
+    "name": "🍳 cookbook club",
+    "category": "🍓 nutrition",
+    "color": "routine-skin-am",
+    "time": "any",
+    "calendar": true,
+    "duration": 60,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "monthly",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": true,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "cookbook club",
+        "steps": [
+          "choose a new recipe",
+          "try the recipe",
+          "add recipe to personal cookbook",
+          "record notes and adjustments"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["choose a new recipe", "try the recipe"],
+        "recovery_steps": ["choose a new recipe"],
+        "symbol": "🍳"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-morning-mindfulness",
+    "name": "☀️ morning mindfulness",
+    "category": "🧠 mind and memories",
+    "color": "routine-floss",
+    "time": "am",
+    "calendar": false,
+    "duration": 5,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "morning mindfulness",
+        "steps": ["meditate", "check in with how i'm feeling"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["meditate", "check in with how i'm feeling"],
+        "recovery_steps": ["meditate"],
+        "symbol": "☀️"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-daily-reflection",
+    "name": "📓 daily reflection",
+    "category": "🧠 mind and memories",
+    "color": "routine-floss",
+    "time": "pm",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "daily reflection",
+        "steps": ["write in commonplace journal", "record daily mood", "review sleep"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["write in commonplace journal", "record daily mood"],
+        "recovery_steps": ["write in commonplace journal"],
+        "symbol": "📓"
+      }
+    ],
+    "aliases": ["journal"]
+  },
+  {
+    "key": "2027-photo-of-the-day",
+    "name": "📸 photo of the day",
+    "category": "🧠 mind and memories",
+    "color": "routine-floss",
+    "time": "any",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "photo of the day",
+        "steps": ["capture or choose a photo", "add photo to lifeos"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["capture or choose a photo", "add photo to lifeos"],
+        "recovery_steps": ["capture or choose a photo"],
+        "symbol": "📸"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-creative-journaling",
+    "name": "🎨 creative journaling",
+    "category": "🧠 mind and memories",
+    "color": "routine-floss",
+    "time": "any",
+    "calendar": false,
+    "duration": 20,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [0]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "creative journaling",
+        "steps": [
+          "open paper by wetransfer",
+          "add photos, drawings or memories",
+          "reflect on the week"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["open paper by wetransfer", "add photos, drawings or memories"],
+        "recovery_steps": ["open paper by wetransfer"],
+        "symbol": "🎨"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-reading-time",
+    "name": "📖 reading time",
+    "category": "🎬 media and social life",
+    "color": "routine-makeup",
+    "time": "any",
+    "calendar": false,
+    "duration": 15,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "reading time",
+        "steps": ["read for 15 minutes"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["read for 15 minutes"],
+        "recovery_steps": ["read for 15 minutes"],
+        "symbol": "📖"
+      }
+    ],
+    "aliases": ["read"]
+  },
+  {
+    "key": "2027-movie-night",
+    "name": "🍿 movie night",
+    "category": "🎬 media and social life",
+    "color": "routine-makeup",
+    "time": "any",
+    "calendar": true,
+    "duration": 120,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [6]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "movie night",
+        "steps": ["watch a movie", "log movie", "write a short review"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["watch a movie", "log movie"],
+        "recovery_steps": ["watch a movie"],
+        "symbol": "🍿"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-social-planning",
+    "name": "💌 social planning",
+    "category": "🎬 media and social life",
+    "color": "routine-makeup",
+    "time": "any",
+    "calendar": false,
+    "duration": null,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [0]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "social planning",
+        "steps": ["reach out to someone", "make or confirm a social plan"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["reach out to someone", "make or confirm a social plan"],
+        "recovery_steps": ["reach out to someone"],
+        "symbol": "💌"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-weekly-home-reset",
+    "name": "🧹 weekly home reset",
+    "category": "🧺 home and life admin",
+    "color": "routine-oral",
+    "time": "any",
+    "calendar": true,
+    "duration": 45,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [6]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "weekly home reset",
+        "steps": [
+          "do laundry",
+          "change bedding",
+          "take out trash",
+          "tidy apartment",
+          "wipe frequently used surfaces"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["do laundry", "change bedding"],
+        "recovery_steps": ["do laundry"],
+        "symbol": "🧹"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-monthly-home-reset",
+    "name": "🏠 monthly home reset",
+    "category": "🧺 home and life admin",
+    "color": "routine-oral",
+    "time": "any",
+    "calendar": true,
+    "duration": 90,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "monthly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [],
+      "ordinal": 1,
+      "weekday": 6
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "monthly home reset",
+        "steps": [
+          "deep clean bathroom",
+          "deep clean kitchen and appliances",
+          "clean refrigerator",
+          "dust furniture and surfaces",
+          "clean mirrors and windows",
+          "vacuum and mop",
+          "wash makeup brushes and beauty tools",
+          "restock household supplies"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["deep clean bathroom", "deep clean kitchen and appliances"],
+        "recovery_steps": ["deep clean bathroom"],
+        "symbol": "🏠"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-monthly-life-reset",
+    "name": "💸 monthly life reset",
+    "category": "🧺 home and life admin",
+    "color": "routine-oral",
+    "time": "any",
+    "calendar": true,
+    "duration": 30,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "monthly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [],
+      "ordinal": 1,
+      "weekday": 6
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "monthly life reset",
+        "steps": [
+          "review previous month's goals",
+          "review savings progress",
+          "set aside planned savings if affordable",
+          "review upcoming appointments and events",
+          "plan social outings",
+          "choose next book",
+          "review personal curriculum progress"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["review previous month's goals", "review savings progress"],
+        "recovery_steps": ["review previous month's goals"],
+        "symbol": "💸"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-personal-curriculum-session",
+    "name": "🪴 personal curriculum session",
+    "category": "📚 personal curriculum",
+    "color": "routine-skin-pm",
+    "time": "any",
+    "calendar": true,
+    "duration": 60,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "weekly",
+      "interval": 1,
+      "until": null,
+      "weekdays": [2, 4]
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "personal curriculum session",
+        "steps": [
+          "study current subject",
+          "practice a skill",
+          "work on a tangible project",
+          "document progress or lessons learned"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["study current subject", "practice a skill"],
+        "recovery_steps": ["study current subject"],
+        "symbol": "🪴"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-quarterly-life-review",
+    "name": "🌷 quarterly life review",
+    "category": "🌱 quarterly and annual resets",
+    "color": "routine-haircare",
+    "time": "any",
+    "calendar": true,
+    "duration": 60,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "quarterly",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "quarterly life review",
+        "steps": [
+          "review previous quarter's goals",
+          "review savings progress",
+          "update vision board",
+          "choose active curriculum subjects",
+          "plan upcoming experiences",
+          "review habit completion patterns",
+          "adjust routines that aren't working"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["review previous quarter's goals", "review savings progress"],
+        "recovery_steps": ["review previous quarter's goals"],
+        "symbol": "🌷"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-annual-reset",
+    "name": "✨ annual reset",
+    "category": "🌱 quarterly and annual resets",
+    "color": "routine-haircare",
+    "time": "any",
+    "calendar": true,
+    "duration": 120,
+    "start_time": null,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "yearly",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": true,
+    "variants": [
+      {
+        "label": "annual reset",
+        "steps": [
+          "set annual savings goals",
+          "set investment goals",
+          "audit recurring subscriptions",
+          "declutter wardrobe",
+          "declutter apartment",
+          "sell or donate unused items",
+          "unsubscribe from unwanted emails",
+          "review social media accounts",
+          "organize digital files and photos",
+          "review annual goals",
+          "review lifeos habit history",
+          "build next year's master plan"
+        ],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["set annual savings goals", "set investment goals"],
+        "recovery_steps": ["set annual savings goals"],
+        "symbol": "✨"
+      }
+    ],
+    "aliases": []
+  },
+  {
+    "key": "2027-optional-lash-serum",
+    "name": "🌱 optional lash serum",
+    "category": "👁️ lashes and brows",
+    "color": "routine-makeup",
+    "time": "pm",
+    "duration": null,
+    "start_time": null,
+    "calendar": false,
+    "recurrence": {
+      "start": "2027-01-01",
+      "frequency": "daily",
+      "interval": 1,
+      "until": null,
+      "weekdays": []
+    },
+    "essential": false,
+    "enabled": false,
+    "variants": [
+      {
+        "label": "prescribed instructions",
+        "steps": ["follow prescribed lash serum instructions"],
+        "recurrence": null,
+        "duration": null,
+        "calendar": null,
+        "start_time": null,
+        "priority": 0,
+        "optional_steps": [],
+        "low_energy_steps": ["follow prescribed lash serum instructions"],
+        "recovery_steps": ["follow prescribed lash serum instructions"],
+        "symbol": "🌱"
+      }
+    ],
+    "aliases": []
+  }
+]

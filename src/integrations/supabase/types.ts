@@ -18,12 +18,36 @@ export type Database = {
   };
   public: {
     Tables: {
+      lifeos_records: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: string;
+          key: string;
+          date: string | null;
+          payload: Json;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: string;
+          key: string;
+          date?: string | null;
+          payload: Json;
+          updated_at?: string;
+        };
+        Update: { date?: string | null; payload?: Json; updated_at?: string };
+        Relationships: [];
+      };
+
       daily_photos: CalendarTable<DailyPhoto>;
       calendars: CalendarTable<CalendarCategory>;
       calendar_events: CalendarTable<CalendarEvent>;
       calendar_notes: CalendarTable<CalendarNote>;
       completions: {
         Row: {
+          routine_intensity?: string;
           completed_at: string | null;
           completed_steps: Json;
           date: string;
@@ -35,6 +59,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          routine_intensity?: string;
           completed_at?: string | null;
           completed_steps?: Json;
           date: string;
@@ -46,6 +71,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          routine_intensity?: string;
           completed_at?: string | null;
           completed_steps?: Json;
           date?: string;
@@ -332,6 +358,15 @@ export type Database = {
       };
       task_variants: {
         Row: {
+          recurrence: Json | null;
+          duration_minutes: number | null;
+          start_time: string | null;
+          show_on_calendar: boolean | null;
+          description: string;
+          optional_steps: Json;
+          low_energy_steps: Json;
+          recovery_steps: Json;
+
           id: string;
           label: string;
           sort_order: number;
@@ -341,6 +376,15 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          recurrence?: Json | null;
+          duration_minutes?: number | null;
+          start_time?: string | null;
+          show_on_calendar?: boolean | null;
+          description?: string;
+          optional_steps?: Json;
+          low_energy_steps?: Json;
+          recovery_steps?: Json;
+
           id?: string;
           label: string;
           sort_order?: number;
@@ -350,6 +394,15 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          recurrence?: Json | null;
+          duration_minutes?: number | null;
+          start_time?: string | null;
+          show_on_calendar?: boolean | null;
+          description?: string;
+          optional_steps?: Json;
+          low_energy_steps?: Json;
+          recovery_steps?: Json;
+
           id?: string;
           label?: string;
           sort_order?: number;
@@ -370,6 +423,15 @@ export type Database = {
       };
       tasks: {
         Row: {
+          seed_key: string | null;
+          category: string;
+          show_on_calendar: boolean;
+          duration_minutes: number | null;
+          start_time: string | null;
+          recurrence: Json | null;
+          essential: boolean;
+          enabled: boolean;
+
           color: string;
           created_at: string;
           id: string;
@@ -379,6 +441,15 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          seed_key?: string | null;
+          category?: string;
+          show_on_calendar?: boolean;
+          duration_minutes?: number | null;
+          start_time?: string | null;
+          recurrence?: Json | null;
+          essential?: boolean;
+          enabled?: boolean;
+
           color?: string;
           created_at?: string;
           id?: string;
@@ -388,6 +459,15 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          seed_key?: string | null;
+          category?: string;
+          show_on_calendar?: boolean;
+          duration_minutes?: number | null;
+          start_time?: string | null;
+          recurrence?: Json | null;
+          essential?: boolean;
+          enabled?: boolean;
+
           color?: string;
           created_at?: string;
           id?: string;
@@ -403,6 +483,24 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      patch_lifeos_day: {
+        Args: { day: string; patch: Json };
+        Returns: Database["public"]["Tables"]["lifeos_records"]["Row"][];
+      };
+      save_habit_completion: {
+        Args: {
+          habit_id: string;
+          occurrence_date: string;
+          completed: Json;
+          omitted: Json;
+          is_done: boolean;
+          is_skipped: boolean;
+          intensity?: string;
+        };
+        Returns: Database["public"]["Tables"]["completions"]["Row"][];
+      };
+      set_curriculum_active: { Args: { record_id: string; enabled: boolean }; Returns: undefined };
+      initialize_2027: { Args: { library: Json; plans: Json }; Returns: number };
       save_calendar_schedule_appearance: {
         Args: { replacement: Json; related_event_ids: string[] };
         Returns: CalendarEvent[];

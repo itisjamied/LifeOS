@@ -20,7 +20,21 @@ export type CalendarCategory = {
   sort_order: number;
 };
 export type RepeatRule = {
-  frequency: "daily" | "weekly" | "monthly" | "yearly";
+  frequency:
+    | "once"
+    | "daily"
+    | "weekly"
+    | "monthly"
+    | "quarterly"
+    | "yearly"
+    | "cycle"
+    | "interval";
+  cycleLength?: number;
+  cycleDays?: number[];
+  monthDay?: number;
+  ordinal?: number; // 1..4 or -1 (last)
+  weekday?: number;
+  months?: number[];
   interval: number;
   until: string | null;
   weekdays: number[];
@@ -66,6 +80,7 @@ export function validateCalendarImageFile(file: {
   return null;
 }
 export type CalendarEvent = {
+  habit?: { taskId: string; originalDate: string; duration?: number | null; skipped?: boolean };
   id: string;
   user_id: string;
   calendar_id: string;
@@ -336,6 +351,8 @@ export function validateEvent(event: CalendarEvent): string | null {
     return "The end time must be after the start time.";
   const rule = event.recurrence;
   if (rule) {
+    const error = validateRepeatRule(rule, event.start_date);
+    if (error) return error;
     if (!Number.isInteger(rule.interval) || rule.interval < 1 || rule.interval > 365)
       return "Repeat intervals must be between 1 and 365.";
     if (rule.until && (!validDate(rule.until) || rule.until < event.start_date))
@@ -377,37 +394,9 @@ export function expandEvents(events: CalendarEvent[], from: string, to: string):
       emit(start);
       continue;
     }
-    if (rule.frequency === "daily" || rule.frequency === "weekly") {
-      for (
-        let day = earliest > start ? earliest : start;
-        iso(day) <= to && (!rule.until || iso(day) <= rule.until);
-        day = addDays(day, 1)
-      ) {
-        const diff = differenceInCalendarDays(day, start);
-        if (
-          rule.frequency === "daily"
-            ? diff % rule.interval === 0
-            : Math.floor(differenceInCalendarDays(monday(day), monday(start)) / 7) %
-                rule.interval ===
-                0 && rule.weekdays.includes(day.getDay())
-        )
-          emit(day);
-      }
-    } else {
-      const monthly = rule.frequency === "monthly";
-      const distance = monthly
-        ? differenceInCalendarMonths(earliest, start)
-        : differenceInCalendarYears(earliest, start);
-      for (
-        let offset = Math.max(0, Math.floor(distance / rule.interval) * rule.interval);
-        ;
-        offset += rule.interval
-      ) {
-        const day = monthly ? addMonths(start, offset) : addYears(start, offset);
-        if (iso(day) > to || (rule.until && iso(day) > rule.until)) break;
-        if (day.getDate() === start.getDate() && (monthly || day.getMonth() === start.getMonth()))
-          emit(day);
-      }
+    for (let day = earliest > start ? earliest : start; iso(day) <= to; day = addDays(day, 1)) {
+      if (rule.until && iso(day) > rule.until) break;
+      if (recurrenceMatches(rule, event.start_date, iso(day))) emit(day);
     }
   }
   return result.sort(
@@ -494,7 +483,9 @@ export function parseCalendarImport(value: unknown): CalendarImport {
       return fail();
     if (
       event.recurrence &&
-      (!["daily", "weekly", "monthly", "yearly"].includes(event.recurrence.frequency) ||
+      (!["once", "daily", "weekly", "monthly", "quarterly", "yearly", "cycle", "interval"].includes(
+        event.recurrence.frequency,
+      ) ||
         !Array.isArray(event.recurrence.weekdays) ||
         !event.recurrence.weekdays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6))
     )
@@ -557,4 +548,91 @@ export function parseCalendarImport(value: unknown): CalendarImport {
     notes.add(key);
   }
   return doc;
+}
+
+/** All matching uses local calendar dates, never elapsed 24-hour periods. Missing month days are skipped. */
+export function recurrenceMatches(rule: RepeatRule, anchor: string, date: string): boolean {
+  if (!validDate(anchor) || !validDate(date) || date < anchor || (rule.until && date > rule.until))
+    return false;
+  const start = parseISO(anchor),
+    d = parseISO(date);
+  const interval = rule.interval;
+  if (!Number.isInteger(interval) || interval < 1) return false;
+  const days = differenceInCalendarDays(d, start);
+  if (rule.months?.length && !rule.months.includes(d.getMonth() + 1)) return false;
+  switch (rule.frequency) {
+    case "once":
+      return date === anchor;
+    case "daily":
+    case "interval":
+      return days % interval === 0;
+    case "weekly":
+      return (
+        Math.floor(differenceInCalendarDays(monday(d), monday(start)) / 7) % interval === 0 &&
+        rule.weekdays.includes(d.getDay())
+      );
+    case "cycle":
+      return (rule.cycleDays ?? [1]).includes((days % (rule.cycleLength ?? 28)) + 1);
+    default: {
+      const months = differenceInCalendarMonths(d, start);
+      const period =
+        rule.frequency === "yearly"
+          ? interval * 12
+          : rule.frequency === "quarterly"
+            ? interval * 3
+            : interval;
+      if (months % period !== 0) return false;
+      if (rule.ordinal && rule.weekday !== undefined) {
+        if (d.getDay() !== rule.weekday) return false;
+        return rule.ordinal === -1
+          ? addDays(d, 7).getMonth() !== d.getMonth()
+          : Math.ceil(d.getDate() / 7) === rule.ordinal;
+      }
+      return d.getDate() === (rule.monthDay ?? start.getDate());
+    }
+  }
+}
+
+export function validateRepeatRule(rule: RepeatRule, start: string): string | null {
+  if (!validDate(start)) return "choose a valid start date";
+  if (
+    !["once", "daily", "weekly", "monthly", "quarterly", "yearly", "cycle", "interval"].includes(
+      rule.frequency,
+    )
+  )
+    return "choose a repeat frequency";
+  if (!Number.isInteger(rule.interval) || rule.interval < 1 || rule.interval > 365)
+    return "repeat interval must be 1–365";
+  if (rule.until && (!validDate(rule.until) || rule.until < start))
+    return "end date must follow the start date";
+  if (
+    !Array.isArray(rule.weekdays) ||
+    rule.weekdays.some((d) => !Number.isInteger(d) || d < 0 || d > 6)
+  )
+    return "check selected weekdays";
+  if (
+    rule.frequency === "cycle" &&
+    (!Number.isInteger(rule.cycleLength ?? 28) ||
+      (rule.cycleLength ?? 28) < 1 ||
+      (rule.cycleLength ?? 28) > 366 ||
+      !rule.cycleDays?.length ||
+      rule.cycleDays.some((d) => !Number.isInteger(d) || d < 1 || d > (rule.cycleLength ?? 28)))
+  )
+    return "choose days within the cycle length";
+  if (
+    rule.monthDay !== undefined &&
+    (!Number.isInteger(rule.monthDay) || rule.monthDay < 1 || rule.monthDay > 31)
+  )
+    return "day of month must be 1–31";
+  if (
+    rule.ordinal !== undefined &&
+    (![1, 2, 3, 4, -1].includes(rule.ordinal) ||
+      rule.weekday === undefined ||
+      rule.weekday < 0 ||
+      rule.weekday > 6)
+  )
+    return "choose a weekday occurrence";
+  if (rule.months?.some((m) => !Number.isInteger(m) || m < 1 || m > 12))
+    return "selected months must be 1–12";
+  return null;
 }

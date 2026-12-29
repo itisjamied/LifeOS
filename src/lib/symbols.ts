@@ -86,3 +86,14 @@ export const COLOR_TOKENS: { token: string; label: string }[] = [
   { token: "routine-skin-pm", label: "lime" },
   { token: "routine-nails", label: "yellow" },
 ];
+
+/** Keep the stored name intact while moving a leading emoji into the habit tile. */
+export function habitPresentation(name: string, symbol?: string | null) {
+  const first = firstGrapheme(name);
+  const emoji = /\p{Extended_Pictographic}/u.test(first);
+  const defaultSymbol = !symbol || symbol === "dot";
+  return {
+    name: emoji ? name.trimStart().slice(first.length).trimStart() : name,
+    glyph: emoji && defaultSymbol ? first : glyphFor(symbol),
+  };
+}

@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TodayRouteImport } from './routes/today'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as NutritionRouteImport } from './routes/nutrition'
 import { Route as ManageRouteImport } from './routes/manage'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as GridRouteImport } from './routes/grid'
@@ -35,6 +37,16 @@ const StatsRoute = StatsRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NutritionRoute = NutritionRouteImport.update({
+  id: '/nutrition',
+  path: '/nutrition',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManageRoute = ManageRouteImport.update({
@@ -91,6 +103,8 @@ export interface FileRoutesByFullPath {
   '/grid': typeof GridRoute
   '/journal': typeof JournalRoute
   '/manage': typeof ManageRoute
+  '/nutrition': typeof NutritionRoute
+  '/projects': typeof ProjectsRoute
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/today': typeof TodayRoute
@@ -105,6 +119,8 @@ export interface FileRoutesByTo {
   '/grid': typeof GridRoute
   '/journal': typeof JournalRoute
   '/manage': typeof ManageRoute
+  '/nutrition': typeof NutritionRoute
+  '/projects': typeof ProjectsRoute
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/today': typeof TodayRoute
@@ -120,6 +136,8 @@ export interface FileRoutesById {
   '/grid': typeof GridRoute
   '/journal': typeof JournalRoute
   '/manage': typeof ManageRoute
+  '/nutrition': typeof NutritionRoute
+  '/projects': typeof ProjectsRoute
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/today': typeof TodayRoute
@@ -136,6 +154,8 @@ export interface FileRouteTypes {
     | '/grid'
     | '/journal'
     | '/manage'
+    | '/nutrition'
+    | '/projects'
     | '/settings'
     | '/stats'
     | '/today'
@@ -150,6 +170,8 @@ export interface FileRouteTypes {
     | '/grid'
     | '/journal'
     | '/manage'
+    | '/nutrition'
+    | '/projects'
     | '/settings'
     | '/stats'
     | '/today'
@@ -164,6 +186,8 @@ export interface FileRouteTypes {
     | '/grid'
     | '/journal'
     | '/manage'
+    | '/nutrition'
+    | '/projects'
     | '/settings'
     | '/stats'
     | '/today'
@@ -179,6 +203,8 @@ export interface RootRouteChildren {
   GridRoute: typeof GridRoute
   JournalRoute: typeof JournalRoute
   ManageRoute: typeof ManageRoute
+  NutritionRoute: typeof NutritionRoute
+  ProjectsRoute: typeof ProjectsRoute
   SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
   TodayRoute: typeof TodayRoute
@@ -207,6 +233,20 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nutrition': {
+      id: '/nutrition'
+      path: '/nutrition'
+      fullPath: '/nutrition'
+      preLoaderRoute: typeof NutritionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manage': {
@@ -283,6 +323,8 @@ const rootRouteChildren: RootRouteChildren = {
   GridRoute: GridRoute,
   JournalRoute: JournalRoute,
   ManageRoute: ManageRoute,
+  NutritionRoute: NutritionRoute,
+  ProjectsRoute: ProjectsRoute,
   SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
   TodayRoute: TodayRoute,

@@ -12,7 +12,15 @@ export function CalendarOptions({
   onImport,
   year,
   onJump,
+  habits,
 }: {
+  habits?: {
+    visible: boolean;
+    onVisibilityChange: (visible: boolean) => void;
+    category: string;
+    onCategoryChange: (category: string) => void;
+    categories: CalendarCategory[];
+  };
   calendars: CalendarCategory[];
   hidden: Set<string>;
   disabled: boolean;
@@ -92,6 +100,35 @@ export function CalendarOptions({
               </label>
             ))}
           </fieldset>
+          {habits && (
+            <fieldset className="mt-3 space-y-3 border-t border-border pt-3">
+              <legend className="sr-only">habit visibility</legend>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={habits.visible}
+                  onChange={(e) => habits.onVisibilityChange(e.target.checked)}
+                />
+                🌷 show habit occurrences
+              </label>
+              <label className="calendar-field pl-5">
+                habit categories
+                <select
+                  aria-label="habit category"
+                  value={habits.category}
+                  disabled={!habits.visible}
+                  onChange={(e) => habits.onCategoryChange(e.target.value)}
+                >
+                  <option value="">all habit categories</option>
+                  {habits.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </fieldset>
+          )}
           <div className="calendar-options-actions">
             <button type="button" onClick={() => act(onManage)}>
               <Settings2 className="h-4 w-4" /> Edit calendars

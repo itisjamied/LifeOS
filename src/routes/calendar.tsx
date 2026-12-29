@@ -1,3 +1,6 @@
+import { useHabitCalendar } from "@/lib/use-habit-calendar";
+import { habitOnDate, type HabitOccurrence } from "@/lib/habit-model";
+import { HabitOccurrenceDialog } from "@/components/habit-occurrence-dialog";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { addDays, addWeeks, addYears, endOfYear, format, parseISO, startOfYear } from "date-fns";
@@ -110,8 +113,13 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   const [photoReload, setPhotoReload] = useState(0);
   const [photoDate, setPhotoDate] = useState<string | null>(null);
   const [date, setDate] = useState(() => new Date(2027, 0, 1));
+  const [showHabits, setShowHabits] = useState(true);
+  const [habitCategory, setHabitCategory] = useState("");
+  const [habitEditor, setHabitEditor] = useState<HabitOccurrence | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [noteScope, setNoteScope] = useState<CalendarNote["scope"]>("month");
   const [drafts, setDrafts] = useState<Record<string, string>>(() => readDrafts(userId));
@@ -214,7 +222,20 @@ function CalendarWorkspace({ userId }: { userId: string }) {
       ),
     [data.events, hidden, query],
   );
-  const occurrences = useMemo(() => expandEvents(filtered, from, to), [filtered, from, to]);
+  const habits = useHabitCalendar(userId, from, to, reload);
+  const occurrences = useMemo(
+    () => [
+      ...expandEvents(filtered, from, to),
+      ...(showHabits
+        ? habits.occurrences.filter(
+            (o) =>
+              (!habitCategory || o.calendar_id === habitCategory) &&
+              (!query || o.title.toLowerCase().includes(query.toLowerCase())),
+          )
+        : []),
+    ],
+    [filtered, from, to, showHabits, habits.occurrences, habitCategory, query],
+  );
   const updateDataEvent = (event: CalendarEvent) =>
     setData((current) => ({
       ...current,
@@ -231,6 +252,12 @@ function CalendarWorkspace({ userId }: { userId: string }) {
     setNoteScope("day");
   };
   const openEvent = (event: Occurrence) => {
+    if (event.habit) {
+      const ft = habits.routine.find((ft) => ft.task.id === event.habit!.taskId);
+      const o = ft && habitOnDate(ft, event.occurrence_date, habits.start);
+      if (o) setHabitEditor(o);
+      return;
+    }
     setDate(parseISO(event.occurrence_date));
     const original = data.events.find((e) => e.id === event.id);
     if (original) setEditor({ event: original, occurrence: event, existing: true });
@@ -310,7 +337,7 @@ function CalendarWorkspace({ userId }: { userId: string }) {
   const viewProps = {
     date,
     occurrences,
-    calendars: data.calendars,
+    calendars: [...data.calendars, ...habits.calendars],
     selected: iso(date),
     onDate: openDate,
     onEvent: openEvent,
@@ -456,11 +483,13 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           type="button"
           role="switch"
           aria-checked={photoMode}
+          aria-label="Photo a day"
+          title="Photo a day"
           className="calendar-button calendar-photo-toggle"
           onClick={() => setPhotoMode((enabled) => !enabled)}
         >
           <Camera className="h-4 w-4" />
-          <span>Photo a day</span>
+          <span className="sr-only">Photo a day</span>
           <span className="calendar-photo-switch" aria-hidden="true">
             <span />
           </span>
@@ -479,23 +508,55 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           <span>{photoMode ? "Add photo" : "New entry"}</span>
         </button>
       </div>
-      <div className="calendar-utilities">
-        {!photoMode && (
-          <label className="calendar-search">
-            <Search className="h-4 w-4" />
-            <input
-              aria-label="Search calendar entries"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Find an entry…"
-            />
-            {query && (
-              <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
-                <X className="h-3 w-3" />
+      <div className={`calendar-utilities ${searchOpen ? "calendar-search-open" : ""}`}>
+        {!photoMode &&
+          (searchOpen ? (
+            <div
+              className="calendar-search calendar-search-expanded"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setQuery("");
+                  setSearchOpen(false);
+                  requestAnimationFrame(() => searchTrigger.current?.focus());
+                }
+              }}
+            >
+              <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <input
+                id="calendar-search-input"
+                autoFocus
+                aria-label="Search calendar entries"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Find an entry…"
+              />
+              <button
+                type="button"
+                aria-label="Close search"
+                className="shrink-0 p-1"
+                onClick={() => {
+                  setQuery("");
+                  setSearchOpen(false);
+                  requestAnimationFrame(() => searchTrigger.current?.focus());
+                }}
+              >
+                <X className="h-4 w-4" />
               </button>
-            )}
-          </label>
-        )}
+            </div>
+          ) : (
+            <button
+              ref={searchTrigger}
+              type="button"
+              className="calendar-button"
+              aria-label="Search calendar"
+              title="Search calendar"
+              aria-expanded={false}
+              aria-controls="calendar-search-input"
+              onClick={() => setSearchOpen(true)}
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          ))}
         <button
           type="button"
           className="calendar-button calendar-desktop-notes-toggle"
@@ -508,6 +569,13 @@ function CalendarWorkspace({ userId }: { userId: string }) {
         {!photoMode && (
           <CalendarOptions
             calendars={data.calendars}
+            habits={{
+              visible: showHabits,
+              onVisibilityChange: setShowHabits,
+              category: habitCategory,
+              onCategoryChange: setHabitCategory,
+              categories: habits.calendars,
+            }}
             hidden={hidden}
             disabled={busy || !!error}
             onToggle={(id, visible) =>
@@ -564,6 +632,25 @@ function CalendarWorkspace({ userId }: { userId: string }) {
           }}
         />
       </div>
+      {!photoMode && habits.error && (
+        <p role="alert" className="calendar-filter-status mb-3 text-xs">
+          {habits.error}
+        </p>
+      )}
+      {habitEditor && (
+        <HabitOccurrenceDialog
+          key={habitEditor.key}
+          userId={userId}
+          full={habits.routine.find((ft) => ft.task.id === habitEditor.task.id)!}
+          occurrence={habitEditor}
+          done={habits.completions.some(
+            (c) =>
+              c.task_id === habitEditor.task.id && c.date === habitEditor.originalDate && c.done,
+          )}
+          onClose={() => setHabitEditor(null)}
+          onSaved={() => setReload((n) => n + 1)}
+        />
+      )}
       {boardBusy ? (
         <div className="surface p-12 text-center text-muted-foreground">
           {photoMode ? "Loading your photos…" : "Loading your calendar…"}

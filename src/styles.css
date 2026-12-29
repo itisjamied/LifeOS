@@ -2188,3 +2188,20 @@
     padding-bottom: var(--calendar-mobile-notes-height);
   }
 }
+
+/* Search stays compact until requested, then fills the available utility row. */
+.calendar-search-expanded {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+
+@media (max-width: 767px) {
+  .calendar-utilities.calendar-search-open {
+    flex-wrap: wrap;
+  }
+  .calendar-search-open > .calendar-search-expanded {
+    flex-basis: 100%;
+    order: 1;
+  }
+}

@@ -1,3 +1,12 @@
+import { habitScheduleStart, isWarmupDate } from "@/lib/habit-model";
+import {
+  habitOnDate,
+  requiredSteps,
+  type Intensity,
+  type HabitOccurrence,
+} from "@/lib/habit-model";
+import { HabitOccurrenceDialog } from "@/components/habit-occurrence-dialog";
+import { records, putRecord, reportError } from "@/lib/lifeos-data";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -10,10 +19,11 @@ import {
   type CompletionRow,
 } from "@/lib/routine-data";
 import { scheduleDayFor } from "@/lib/schedule";
-import { glyphFor, colorValue } from "@/lib/symbols";
+import { glyphFor, colorValue, habitPresentation } from "@/lib/symbols";
 import { format, parseISO, addDays, subDays, isToday as isTodayFn, isSameDay } from "date-fns";
 import {
   Check,
+  MoreHorizontal,
   ChevronLeft,
   ChevronRight,
   CalendarDays,
@@ -35,9 +45,10 @@ type TodayTask = {
   task: FullTask["task"];
   variant: FullTask["variants"][number];
   completion?: CompletionRow;
+  occurrence: HabitOccurrence;
 };
 
-type TimeFilter = "all" | "am" | "any" | "pm" | "other";
+type TimeFilter = "all" | "am" | "any" | "pm" | "other" | "scheduled";
 
 export const Route = createFileRoute("/today")({
   head: () => ({
@@ -58,6 +69,9 @@ function TodayPage() {
   const [routine, setRoutine] = useState<FullTask[] | null>(null);
   const [completions, setCompletions] = useState<CompletionRow[]>([]);
   const [scheduleStart, setScheduleStart] = useState<Date | null>(null);
+  const [intensity, setIntensity] = useState<Intensity>("full");
+  const [editOccurrence, setEditOccurrence] = useState<HabitOccurrence | null>(null);
+  const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(true);
   const [openTask, setOpenTask] = useState<string | null>(null);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
@@ -91,58 +105,115 @@ function TodayPage() {
         setBusy(false);
       }
     })();
-  }, [user]);
+  }, [user, refresh]);
 
   const viewDateStr = format(viewDate, "yyyy-MM-dd");
 
   // Reload completions whenever the viewed date changes
   useEffect(() => {
+    if (!user || !routine) return;
+    let active = true;
+    fetchCompletionsForDate(
+      user.id,
+      viewDateStr,
+      routine,
+      scheduleStart ? format(scheduleStart, "yyyy-MM-dd") : viewDateStr,
+    )
+      .then((c) => {
+        if (active) setCompletions(c);
+      })
+      .catch((e) => toast.error(reportError(e)));
+    return () => {
+      active = false;
+    };
+  }, [user, viewDateStr, refresh, routine, scheduleStart]);
+
+  useEffect(() => {
     if (!user) return;
-    (async () => {
-      const c = await fetchCompletionsForDate(user.id, viewDateStr);
-      setCompletions(c);
-    })();
+    let active = true;
+    records<{ intensity?: Intensity }>(user.id, "day", viewDateStr, viewDateStr)
+      .then((rows) => {
+        if (active) setIntensity(rows[0]?.payload.intensity ?? "full");
+      })
+      .catch((e) => toast.error(reportError(e)));
+    return () => {
+      active = false;
+    };
   }, [user, viewDateStr]);
 
-  const day = useMemo(
-    () => (scheduleStart ? scheduleDayFor(viewDate, scheduleStart) : 1),
-    [scheduleStart, viewDate],
-  );
+  const day = useMemo(() => {
+    const transition = routine?.[0]?.transition;
+    const anchor =
+      transition && viewDateStr > transition.warmupThrough
+        ? addDays(parseISO(transition.warmupThrough), 1)
+        : scheduleStart;
+    return anchor ? scheduleDayFor(viewDate, anchor) : 1;
+  }, [scheduleStart, viewDate, viewDateStr, routine]);
+  const futureRoutineStart = routine
+    ?.map((ft) => habitScheduleStart(ft))
+    .filter((date): date is string => !!date && date > viewDateStr)
+    .sort()[0];
   const isViewingToday = isTodayFn(viewDate);
   const isFuture = viewDate.getTime() > new Date().setHours(23, 59, 59, 999);
 
   const todaysTasks = useMemo(() => {
     if (!routine) return [];
     return routine.flatMap((ft): TodayTask[] => {
-      const sched = ft.schedule.find((s) => s.schedule_slot === day);
-      if (!sched || !sched.variant_id) return [];
-      const variant = ft.variants.find((v) => v.id === sched.variant_id);
-      if (!variant) return [];
-      const completion = completions.find((c) => c.task_id === ft.task.id);
-      return [{ task: ft.task, variant, completion }];
+      const occurrence = habitOnDate(
+        ft,
+        viewDateStr,
+        scheduleStart ? format(scheduleStart, "yyyy-MM-dd") : viewDateStr,
+      );
+      if (!occurrence) return [];
+      let completion = completions.find(
+        (c) => c.task_id === ft.task.id && c.date === occurrence.originalDate,
+      );
+      if (occurrence.skipped)
+        completion = {
+          ...(completion ?? {
+            id: "override",
+            user_id: user!.id,
+            task_id: ft.task.id,
+            date: occurrence.originalDate,
+            completed_steps: [],
+            skipped_steps: [],
+            completed_at: null,
+            done: false,
+          }),
+          skipped: true,
+        };
+      return [{ task: ft.task, variant: occurrence.variant, completion, occurrence }];
     });
-  }, [routine, day, completions]);
+  }, [routine, completions, viewDateStr, scheduleStart, user]);
 
-  const amTasks = todaysTasks.filter((t) => t.task.time_of_day === "am");
-  const pmTasks = todaysTasks.filter((t) => t.task.time_of_day === "pm");
-  const anyTasks = todaysTasks.filter((t) => t.task.time_of_day === "any");
-  const otherTasks = todaysTasks.filter((t) => t.task.time_of_day === "other");
+  const amTasks = todaysTasks.filter((t) => t.task.time_of_day === "am" && !t.occurrence.startTime);
+  const pmTasks = todaysTasks.filter((t) => t.task.time_of_day === "pm" && !t.occurrence.startTime);
+  const anyTasks = todaysTasks.filter(
+    (t) => t.task.time_of_day === "any" && !t.occurrence.startTime,
+  );
+  const otherTasks = todaysTasks.filter(
+    (t) => t.task.time_of_day === "other" && !t.occurrence.startTime,
+  );
+  const scheduledTasks = todaysTasks.filter((t) => !!t.occurrence.startTime);
   const unfinishedCounts = {
+    scheduled: countUnfinished(scheduledTasks),
     am: countUnfinished(amTasks),
     any: countUnfinished(anyTasks),
     pm: countUnfinished(pmTasks),
     other: countUnfinished(otherTasks),
   };
   const visibleTaskCount =
-    timeFilter === "all"
-      ? todaysTasks.length
-      : timeFilter === "am"
-        ? amTasks.length
-        : timeFilter === "any"
-          ? anyTasks.length
-          : timeFilter === "pm"
-            ? pmTasks.length
-            : otherTasks.length;
+    timeFilter === "scheduled"
+      ? scheduledTasks.length
+      : timeFilter === "all"
+        ? todaysTasks.length
+        : timeFilter === "am"
+          ? amTasks.length
+          : timeFilter === "any"
+            ? anyTasks.length
+            : timeFilter === "pm"
+              ? pmTasks.length
+              : otherTasks.length;
 
   async function saveCompletionState({
     taskId,
@@ -158,7 +229,9 @@ function TodayPage() {
     skipped: boolean;
   }) {
     if (!user || isFuture) return false;
-    const existing = completions.find((c) => c.task_id === taskId);
+    const occurrenceDate =
+      todaysTasks.find((t) => t.task.id === taskId)?.occurrence.originalDate ?? viewDateStr;
+    const existing = completions.find((c) => c.task_id === taskId && c.date === occurrenceDate);
     const wasDone = !!existing?.done;
     const restorePreviousCompletion = () => {
       setCompletions((prev) => {
@@ -179,7 +252,8 @@ function TodayPage() {
         id: existing?.id ?? "tmp",
         user_id: user.id,
         task_id: taskId,
-        date: viewDateStr,
+        date: occurrenceDate,
+        routine_intensity: intensity,
         completed_steps: completedSteps,
         skipped_steps: skippedSteps,
         done,
@@ -192,7 +266,8 @@ function TodayPage() {
     const payload = {
       user_id: user.id,
       task_id: taskId,
-      date: viewDateStr,
+      date: occurrenceDate,
+      routine_intensity: intensity,
       completed_steps: completedSteps,
       skipped_steps: skippedSteps,
       done,
@@ -201,9 +276,15 @@ function TodayPage() {
     };
 
     const { data, error } = await supabase
-      .from("completions")
-      .upsert(payload, { onConflict: "user_id,task_id,date" })
-      .select()
+      .rpc("save_habit_completion", {
+        habit_id: taskId,
+        occurrence_date: occurrenceDate,
+        completed: completedSteps,
+        omitted: skippedSteps,
+        is_done: done,
+        is_skipped: skipped,
+        intensity,
+      })
       .single();
     if (error) {
       if (isMissingColumnError(error, "skipped_steps")) {
@@ -285,6 +366,20 @@ function TodayPage() {
       toast.error("Couldn't save");
       return false;
     } else if (data) {
+      if (done)
+        setRoutine(
+          (prev) =>
+            prev?.map((ft) =>
+              ft.task.id === taskId
+                ? {
+                    ...ft,
+                    overrides: ft.overrides?.map((o) =>
+                      o.originalDate === occurrenceDate ? { ...o, status: undefined } : o,
+                    ),
+                  }
+                : ft,
+            ) ?? null,
+        );
       setCompletions((prev) => prev.map((c) => (c.task_id === taskId ? data : c)));
     }
     return true;
@@ -299,7 +394,12 @@ function TodayPage() {
     const skippedSteps = current.skippedSteps.filter((s) => s !== step);
     await saveCompletionState({
       taskId,
-      ...rollupCompletionState(completedSteps, skippedSteps, allSteps),
+      ...rollupCompletionState(
+        completedSteps,
+        skippedSteps,
+        allSteps,
+        requiredSteps(todaysTasks.find((t) => t.task.id === taskId)!.variant, intensity),
+      ),
     });
   }
 
@@ -311,7 +411,11 @@ function TodayPage() {
     try {
       const saved = await saveCompletionState({
         taskId,
-        completedSteps: done ? allSteps : [],
+        completedSteps: done
+          ? intensity === "full"
+            ? allSteps
+            : requiredSteps(todaysTasks.find((t) => t.task.id === taskId)!.variant, intensity)
+          : [],
         skippedSteps: [],
         done,
         skipped: false,
@@ -338,7 +442,12 @@ function TodayPage() {
 
     await saveCompletionState({
       taskId,
-      ...rollupCompletionState(completedSteps, skippedSteps, allSteps),
+      ...rollupCompletionState(
+        completedSteps,
+        skippedSteps,
+        allSteps,
+        requiredSteps(todaysTasks.find((t) => t.task.id === taskId)!.variant, intensity),
+      ),
     });
   }
 
@@ -376,15 +485,18 @@ function TodayPage() {
           }}
           disabled={isViewingToday}
           className="inline-flex h-10 min-w-24 items-center justify-center gap-2 rounded-full border border-border bg-card/80 px-4 text-sm font-bold text-foreground shadow-sm transition-transform active:scale-95 disabled:opacity-100"
-          aria-label={`Schedule day ${day}`}
+          aria-label={
+            routine?.some((ft) => isWarmupDate(ft, viewDateStr))
+              ? "warm-up week"
+              : `Schedule day ${day}`
+          }
         >
           <span className="pop-dot inline-block h-2 w-2 rounded-full bg-primary" />
-          Day {day}
+          {routine?.some((ft) => isWarmupDate(ft, viewDateStr)) ? "warm-up" : `Day ${day}`}
         </button>
         <button
           type="button"
           onClick={() => setViewDate((d) => addDays(d, 1))}
-          disabled={isSameDay(viewDate, new Date())}
           className="icon-button disabled:opacity-35 disabled:hover:translate-y-0 disabled:hover:text-muted-foreground"
           aria-label="Next day"
         >
@@ -392,6 +504,47 @@ function TodayPage() {
         </button>
       </div>
 
+      {routine?.some((ft) => isWarmupDate(ft, viewDateStr)) && (
+        <p className="surface mb-4 p-3 text-sm">
+          🌱 warm-up week · everyday and weekly routines now, maintenance cycle starts january 4.
+          hair washes and longer cycle treatments follow the regular maintenance schedule.
+        </p>
+      )}
+      {futureRoutineStart && !routine?.some((ft) => isWarmupDate(ft, viewDateStr)) && (
+        <div className="surface mb-4 flex items-center justify-between gap-3 p-4 text-sm">
+          <p>🌱 upcoming routines begin {format(parseISO(futureRoutineStart), "MMM d, yyyy")}.</p>
+          <button
+            className="calendar-button shrink-0"
+            onClick={() => {
+              setViewDate(parseISO(futureRoutineStart));
+              setTimeFilter("all");
+            }}
+          >
+            preview routines
+          </button>
+        </div>
+      )}
+      <div className="mb-4 max-w-xs">
+        <label className="calendar-field">
+          routine intensity
+          <select
+            value={intensity}
+            onChange={async (e) => {
+              const next = e.target.value as Intensity;
+              try {
+                await putRecord(user!.id, "day", viewDateStr, { intensity: next }, viewDateStr);
+                setIntensity(next);
+              } catch (e) {
+                toast.error(reportError(e));
+              }
+            }}
+          >
+            <option value="full">🌷 full routine</option>
+            <option value="low">☁️ low-energy routine</option>
+            <option value="recovery">🧸 recovery routine</option>
+          </select>
+        </label>
+      </div>
       <TimeStrip
         active={timeFilter}
         onSelect={(next) => {
@@ -399,6 +552,7 @@ function TodayPage() {
           setOpenTask(null);
         }}
         counts={{
+          scheduled: scheduledTasks.length,
           am: amTasks.length,
           any: anyTasks.length,
           pm: pmTasks.length,
@@ -416,6 +570,22 @@ function TodayPage() {
         />
       ) : (
         <>
+          {(timeFilter === "all" || timeFilter === "scheduled") && (
+            <Section
+              icon={<CalendarDays className="h-4 w-4" />}
+              title="🗓️ scheduled"
+              tasks={scheduledTasks}
+              openTask={openTask}
+              setOpenTask={setOpenTask}
+              onToggle={toggleStep}
+              onToggleTaskDone={toggleTaskDone}
+              onSkipStep={toggleSkipStep}
+              onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
+              intensity={intensity}
+              onEditOccurrence={setEditOccurrence}
+              disabled={isFuture}
+            />
+          )}
           {(timeFilter === "all" || timeFilter === "am") && (
             <Section
               icon={<Sun className="h-4 w-4" />}
@@ -427,13 +597,15 @@ function TodayPage() {
               onToggleTaskDone={toggleTaskDone}
               onSkipStep={toggleSkipStep}
               onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
+              intensity={intensity}
+              onEditOccurrence={setEditOccurrence}
               disabled={isFuture}
             />
           )}
           {(timeFilter === "all" || timeFilter === "any") && (
             <Section
               icon={<Sparkles className="h-4 w-4" />}
-              title="Anytime"
+              title="🌷 flexible"
               tasks={anyTasks}
               openTask={openTask}
               setOpenTask={setOpenTask}
@@ -441,6 +613,8 @@ function TodayPage() {
               onToggleTaskDone={toggleTaskDone}
               onSkipStep={toggleSkipStep}
               onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
+              intensity={intensity}
+              onEditOccurrence={setEditOccurrence}
               disabled={isFuture}
             />
           )}
@@ -455,13 +629,15 @@ function TodayPage() {
               onToggleTaskDone={toggleTaskDone}
               onSkipStep={toggleSkipStep}
               onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
+              intensity={intensity}
+              onEditOccurrence={setEditOccurrence}
               disabled={isFuture}
             />
           )}
           {(timeFilter === "all" || timeFilter === "other") && (
             <Section
               icon={<CircleDashed className="h-4 w-4" />}
-              title="Other"
+              title="🌤️ midday"
               tasks={otherTasks}
               openTask={openTask}
               setOpenTask={setOpenTask}
@@ -469,13 +645,40 @@ function TodayPage() {
               onToggleTaskDone={toggleTaskDone}
               onSkipStep={toggleSkipStep}
               onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
+              intensity={intensity}
+              onEditOccurrence={setEditOccurrence}
               disabled={isFuture}
             />
           )}
         </>
       )}
 
+      <p className="mb-3 text-xs text-muted-foreground">
+        meal logs, hydration goals and daily photos can fill related steps automatically. saving a
+        manual completion overrides automation for that habit occurrence.
+      </p>
+      <div className="mb-4 flex gap-3 text-xs underline">
+        <Link to="/nutrition">🍓 nutrition</Link>
+        <Link to="/calendar">📸 photo calendar</Link>
+        <Link to="/journal">📓 journal</Link>
+      </div>
       <RoutineTools />
+      {editOccurrence && user && (
+        <HabitOccurrenceDialog
+          key={editOccurrence.key}
+          userId={user.id}
+          full={routine!.find((ft) => ft.task.id === editOccurrence.task.id)!}
+          occurrence={editOccurrence}
+          done={completions.some(
+            (c) =>
+              c.task_id === editOccurrence.task.id &&
+              c.date === editOccurrence.originalDate &&
+              c.done,
+          )}
+          onClose={() => setEditOccurrence(null)}
+          onSaved={() => setRefresh((n) => n + 1)}
+        />
+      )}
     </div>
   );
 }
@@ -552,6 +755,7 @@ function TimeStrip({
   onSelect: (filter: TimeFilter) => void;
 }) {
   const items = [
+    { key: "scheduled", label: "scheduled", icon: <CalendarDays className="h-[18px] w-[18px]" /> },
     { key: "am", label: "Morning", icon: <Sun className="h-[18px] w-[18px]" /> },
     { key: "any", label: "Anytime", icon: <Sparkles className="h-[18px] w-[18px]" /> },
     { key: "pm", label: "Evening", icon: <Moon className="h-[18px] w-[18px]" /> },
@@ -625,6 +829,7 @@ function rollupCompletionState(
   completedSteps: string[],
   skippedSteps: string[],
   allSteps: string[],
+  required = allSteps,
 ) {
   const cleanedCompleted = cleanStepList(completedSteps, allSteps);
   const cleanedSkipped = cleanStepList(skippedSteps, allSteps).filter(
@@ -635,7 +840,11 @@ function rollupCompletionState(
     allSteps.length > 0 &&
     cleanedSkipped.length === allSteps.length &&
     cleanedCompleted.length === 0;
-  const done = allSteps.length > 0 && !skipped && handledCount === allSteps.length;
+  const done =
+    !skipped &&
+    (required.length
+      ? required.every((s) => cleanedCompleted.includes(s) || cleanedSkipped.includes(s))
+      : cleanedCompleted.length > 0);
 
   return {
     completedSteps: cleanedCompleted,
@@ -655,6 +864,8 @@ function cleanStepList(value: unknown, allSteps: string[]) {
 
 function timeFilterLabel(filter: TimeFilter) {
   switch (filter) {
+    case "scheduled":
+      return "scheduled";
     case "am":
       return "Morning";
     case "any":
@@ -705,6 +916,8 @@ function Section({
   onSkipStep,
   onOpenDetails,
   disabled,
+  intensity,
+  onEditOccurrence,
 }: {
   icon: React.ReactNode;
   title: string;
@@ -716,6 +929,8 @@ function Section({
   onSkipStep: (taskId: string, step: string, allSteps: string[]) => void;
   onOpenDetails: (taskId: string) => void;
   disabled?: boolean;
+  intensity: Intensity;
+  onEditOccurrence: (o: HabitOccurrence) => void;
 }) {
   const longPressTimerRef = useRef<number | null>(null);
   const longPressedTaskRef = useRef<string | null>(null);
@@ -761,8 +976,10 @@ function Section({
         </span>
       </h2>
       <ul className="space-y-2">
-        {tasks.map(({ task, variant, completion }) => {
+        {tasks.map(({ task, variant, completion, occurrence }) => {
+          const presentation = habitPresentation(task.name, variant.symbol);
           const steps = (variant.steps as string[]) ?? [];
+          const required = requiredSteps(variant, intensity);
           const { completedSteps: done, skippedSteps } = completionStepState(completion, steps);
           const isDone = !!completion?.done;
           const isSkipped = !!completion?.skipped;
@@ -828,13 +1045,7 @@ function Section({
                     style={{ backgroundColor: fillColor }}
                     aria-hidden
                   >
-                    {isDone ? (
-                      <Check className="h-5 w-5 animate-check" strokeWidth={3} />
-                    ) : isSkipped ? (
-                      <Ban className="h-5 w-5" />
-                    ) : (
-                      glyphFor(variant.symbol)
-                    )}
+                    {presentation.glyph}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span
@@ -842,12 +1053,27 @@ function Section({
                         isDone || isSkipped ? "line-through decoration-foreground/50" : ""
                       }`}
                     >
-                      {task.name}
+                      {presentation.name}
                     </span>
                     <span className="mt-1 inline-flex max-w-full rounded-full bg-background/70 px-2 py-0.5 text-[11px] font-black uppercase text-foreground/75 ring-1 ring-border/60 backdrop-blur-sm">
                       {statusLabel}
                     </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {variant.label}
+                      {occurrence.duration !== null ? ` · ${occurrence.duration} min` : ""}
+                      {intensity !== "full" ? ` · ${required.length} required` : ""}
+                    </span>
                   </span>
+                </button>
+                <button
+                  type="button"
+                  className="mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+                  aria-label={`options for ${presentation.name}`}
+                  title="habit options"
+                  aria-haspopup="dialog"
+                  onClick={() => onEditOccurrence(occurrence)}
+                >
+                  <MoreHorizontal className="h-5 w-5" />
                 </button>
                 <button
                   type="button"
@@ -910,6 +1136,11 @@ function Section({
                                 }`}
                               >
                                 {step}
+                                {!required.includes(step) && (
+                                  <span className="ml-2 text-xs text-muted-foreground">
+                                    optional today
+                                  </span>
+                                )}
                               </span>
                             </button>
                             <button

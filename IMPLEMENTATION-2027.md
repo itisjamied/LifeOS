@@ -1,0 +1,74 @@
+# 2027 expansion checklist
+
+- [x] Inspect architecture and persistence: TanStack React, Supabase/RLS, dated task completions, existing calendar recurrence.
+- [x] Extend shared recurrence, variants, overrides and schema without replacing legacy cycle data.
+- [x] Integrate editors, today, calendar, 28-day look ahead, home, history and statistics.
+- [x] Add independently configurable top/bottom navigation with persistent settings and protected overflow access.
+- [x] Add nutrition, hydration, editable target ranges, history/trends, cookbook, meal plans, groceries and optional wellness.
+- [x] Add account-scoped idempotent 2027 import: 45 habits / 65 variants, cumulative goals, finite projects, hairstyle plans and quarterly curriculum.
+- [x] Focused model/database tests pass. Final regression/build/lint results below.
+- [x] Apply migration to the live app database (user confirmed).
+- [x] Initialize the 2027 library (user confirmed new routines appear in the editor).
+- [ ] Verify live desktop/tablet/mobile interactions after migration.
+
+## Setup
+
+Apply `supabase/migrations/20261228160000_expand_lifeos_2027.sql` to the database referenced by `.env`'s `VITE_SUPABASE_URL`. It is wrapped in a transaction and can be replayed safely to update functions if an earlier version was applied. The existing `supabase/config.toml` project identifier differs from the running app, so do not assume it identifies the app database.
+
+For this existing database, the Supabase SQL editor can run the migration file directly. For a CLI-managed deployment with synchronized migration history, explicitly link the correct project, inspect `supabase db push --dry-run`, then apply the pending migration normally.
+
+Run `npm run dev` (or rebuild/redeploy the app), sign in, and use the settings import action. The server derives ownership from `auth.uid()`; it does not accept another user's ID. Importing again adds missing items without updating previously imported records. Nutrition targets and curriculum settings also use insert-only initialization. No fabricated completions, food entries, appointments or financial transactions are created.
+
+Live migration/import completion was not verified: browser attachment failed with a network-policy error, and native-browser input was unreliable (`noWindowsAvailable` and changing app state). A separate blank SQL query was opened; no successful schema execution was observed. The signed-in settings view and existing Today routines were readable, but the import click produced no verifiable result. Safe migration replay and the idempotent import action allow setup to resume without overwriting user data.
+
+## Architecture and defaults
+
+- Shared date-only recurrence uses actual local calendar days and Monday weeks. Short-month and leap-day dates that do not exist are skipped. The maintenance anchor is January 4, 2027; calendar rules start January 1.
+- Calendar habits are read-time projections, not duplicate events. Stable identity is `(task_id, original occurrence date)`, including after a move. One completion RPC updates the original completion and clears an intentional-skip override atomically.
+- Legacy 28-day schedules remain stored and editable. The grid now projects actual dates over an editable 28-day window so monthly and annual habits also appear.
+- Small account-owned documents in `lifeos_records` hold nutrition, preferences, goals, projects, curriculum and occurrence overrides. Existing tasks, variants, schedules, calendar events, journal pages and completion tables remain their respective sources of truth. Date-range reads paginate completion and document records.
+- Full/low-energy/recovery modes change required subsets for a day. Definitions remain intact; optional steps remain visible. Essential routines remain accessible, and individual optional routines can be intentionally skipped.
+- Meal/water/photo-derived subtasks are computed from real records without writing synthetic completion history. A manually saved completion overrides automation for that occurrence.
+- Weekly flexible defaults: movie night Saturday; curriculum Tuesday/Thursday; no fixed start times. Monthly home/life resets use the first Saturday. Edit these defaults or move individual occurrences.
+- Existing equivalent names and recognized legacy aliases (`oral am/pm`, `skin am/pm`, `shave`, `shower`, `skincare`, `read`, `journal`; decorative characters are ignored) are reused by leaving them untouched. Their customized schedules are deliberately not replaced by seed defaults. Broader mixed legacy routines remain separate.
+
+## Scope and limitations
+
+- Habit occurrence editing supports date, time, duration, variant, skip/not-applicable, this-and-future rules, and entire-series editing through the existing routine editor. Unique occurrence subtasks use an existing variant; arbitrary occurrence-only subtask definitions are not added.
+- Calendar events retain their existing occurrence/entire-series edit scopes; this-and-future splitting is implemented for habits.
+- Project task dates are planning dates stored in the project, not invented calendar appointments. Goals and savings use editable period-specific cumulative progress, separate from routine completions and financial transactions.
+- Curriculum activation enforces the configurable elective limit on the server. Finite license/closet projects are shown alongside their quarterly elective plans; previous subject sessions remain stored when parked.
+- No reminder delivery system existed, so this change does not add notifications.
+- Automated tests cover persistence and models. Live browser/responsive/theme verification remains pending because of the browser-control errors above.
+
+## Validation
+
+Validation: all 100 tests pass, including recurrence, overrides, calendar synchronization, nutrition, RLS, seed idempotency, migration replay and navigation persistence. Type checking and production build pass. Lint has zero errors and four existing warnings (three Fast Refresh warnings and the existing variant editor dependency warning). The build emits the existing Node 20.18 version warning; use a supported Node release for deployment. Commands: `npm run test:2027`, existing calendar/image/photo/database suites, `npm run typecheck`, `npm run lint`, `npm run build`.
+
+## Follow-up: imported routines and Today
+
+The user confirmed the SQL migration and import ran. New definitions intentionally start January 1, 2027 (maintenance anchor January 4), so they do not appear on December 28. The editor previously counted only legacy slot rows and misleadingly displayed zero scheduled days for recurrence-based routines. Fixed the list summary and replaced the empty legacy grid with a dated recurrence preview for these routines. Today now offers a preview button for upcoming routines. Existing habits retain their original names, including when matched by import aliases. No re-seed or database update is needed for this display fix. Live browser attachment remains unavailable; current live record contents were not directly inspected.
+
+## Follow-up: warm-up rollover and mobile routine cards
+
+- Emoji-leading habit names now place their emoji in the tile and show clean text beside it. User-selected custom variant symbols remain available.
+- Today uses an ellipsis action button opening the existing occurrence dialog; category, completion and calendar filters have been removed. Time-of-day and intensity controls remain.
+- The settings action is now **start my warm-up week**. It completes the full library without legacy alias reuse, then persists an account-owned transition in existing preferences. No additional SQL migration is needed. Repeating it preserves existing seeded routines and the original retirement snapshot.
+- The transition retires the captured older task IDs starting December 28, 2026, without deleting definitions or completions. Historical dates still resolve to those routines; the editor can include retired routines explicitly.
+- December 28–January 3 generates introductory daily/weekly routines from the current definitions. Infrequent resets and cycle treatments do not count as missed during that week. The 28-day maintenance anchor stays January 4. No hairstyle installation/removal appointment or completion is invented; the first default wash remains January 10 after the weekend rebraid.
+- Activation requires the signed-in settings action. The browser connector still rejects attachment because its network policy is unavailable, so this account update could not be applied from this session.
+
+Warm-up follow-up validation: all 100 tests pass; typecheck and production build pass; lint has no errors and the same four existing warnings. The routine editor, legacy schedule editing and generated-date preview remain present.
+
+- [x] Simplify mobile habit cards and integrate emoji tiles.
+- [x] Implement and test the dated warm-up/retirement transition without schema changes.
+- [ ] Activate **settings → start my warm-up week** in the signed-in account (browser attachment remains blocked).
+
+## Follow-up: compact calendar controls
+
+- Removed the top navigation bar and its settings controls; bottom navigation, more, and settings remain accessible. Previously saved top preferences are retained without rendering another bar.
+- Habit visibility and category selection are inside the Calendars dropdown. Photo mode uses a camera icon with its existing accessible toggle.
+- Search starts as an icon, expands and focuses an input on demand, and closes/clears with its close button or Escape. On mobile, the expanded search occupies a full utility row.
+- Calendar labels use 12-hour wall-clock times with hours and minutes only. Event and habit time editors trim database seconds for display and use minute steps. No database or seed changes are required.
+
+Compact-calendar validation: 44 calendar tests pass, including 12-hour formatting and minute-only input values. Typecheck and production build pass; lint has zero errors and the same four existing warnings.

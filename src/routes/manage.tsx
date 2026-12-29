@@ -1,3 +1,14 @@
+import { format } from "date-fns";
+import { HabitSchedulePreview } from "@/components/habit-schedule-preview";
+import { HabitSettings, VariantSettings } from "@/components/habit-settings";
+import {
+  hasHabitRecurrence,
+  habitScheduleSummary,
+  isRetiredOn,
+  stringSteps,
+  type HabitRule,
+} from "@/lib/habit-model";
+import { validateRepeatRule } from "@/lib/calendar-model";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -10,6 +21,7 @@ import {
   colorValue,
   isHexColor,
   firstGrapheme,
+  habitPresentation,
 } from "@/lib/symbols";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PageHeader } from "@/components/page-header";
@@ -64,6 +76,7 @@ function ManagePage() {
   const [routine, setRoutine] = useState<FullTask[] | null>(null);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "am" | "pm" | "any" | "other">("all");
+  const [showRetired, setShowRetired] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [draftOrder, setDraftOrder] = useState<FullTask[] | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -131,7 +144,9 @@ function ManagePage() {
   };
 
   const startReorder = () => {
-    setDraftOrder([...routine]);
+    setDraftOrder(
+      routine.filter((ft) => showRetired || !isRetiredOn(ft, format(new Date(), "yyyy-MM-dd"))),
+    );
     setReordering(true);
   };
   const cancelReorder = () => {
@@ -141,7 +156,10 @@ function ManagePage() {
   };
   const saveReorder = async () => {
     if (!draftOrder) return;
-    setRoutine(draftOrder);
+    setRoutine((prev) => [
+      ...draftOrder,
+      ...(prev ?? []).filter((ft) => !draftOrder.some((d) => d.task.id === ft.task.id)),
+    ]);
     const updates = await Promise.all(
       draftOrder.map((ft, idx) =>
         supabase.from("tasks").update({ sort_order: idx }).eq("id", ft.task.id),
@@ -169,7 +187,9 @@ function ManagePage() {
     setDragIdx(i);
   };
 
-  const list = reordering && draftOrder ? draftOrder : routine;
+  const list = (reordering && draftOrder ? draftOrder : routine).filter(
+    (ft) => showRetired || !isRetiredOn(ft, format(new Date(), "yyyy-MM-dd")),
+  );
   const visible = reordering
     ? list
     : filter === "all"
@@ -225,6 +245,17 @@ function ManagePage() {
         </div>
       )}
 
+      {routine.some((ft) => isRetiredOn(ft, format(new Date(), "yyyy-MM-dd"))) && (
+        <label className="mb-3 flex gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={showRetired}
+            disabled={reordering}
+            onChange={(e) => setShowRetired(e.target.checked)}
+          />
+          include retired routines
+        </label>
+      )}
       <ul className="space-y-2">
         {visible.map((ft, idx) => {
           const variantCount = ft.variants.length;
@@ -253,15 +284,15 @@ function ManagePage() {
                   style={{ backgroundColor: colorValue(ft.task.color) }}
                   aria-hidden
                 >
-                  {glyphFor(ft.variants[0]?.symbol)}
+                  {habitPresentation(ft.task.name, ft.variants[0]?.symbol).glyph}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-semibold text-foreground">
-                    {ft.task.name}
+                    {habitPresentation(ft.task.name, ft.variants[0]?.symbol).name}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {timeLabel(ft.task.time_of_day)} · {variantCount} variant
-                    {variantCount === 1 ? "" : "s"} · {scheduledDays} scheduled
+                    {variantCount === 1 ? "" : "s"} · {habitScheduleSummary(ft)}
                   </span>
                 </span>
               </button>
@@ -401,6 +432,19 @@ function TaskEditor({
   };
 
   const updateVariant = async (id: string, patch: Partial<VariantRow>) => {
+    if (patch.recurrence) {
+      const rule = patch.recurrence as HabitRule;
+      const error = validateRepeatRule(rule, rule.start);
+      if (error) return toast.error(error);
+    }
+    const current = variants.find((v) => v.id === id)!;
+    const allowed = stringSteps(patch.steps ?? current.steps);
+    for (const key of ["optional_steps", "low_energy_steps", "recovery_steps"] as const) {
+      if (patch[key] && stringSteps(patch[key]).some((s) => !allowed.includes(s)))
+        return toast.error("use existing step names in reduced routines");
+      if (patch.steps) patch[key] = stringSteps(current[key]).filter((s) => allowed.includes(s));
+    }
+
     setVariants((vs) => vs.map((v) => (v.id === id ? { ...v, ...patch } : v)));
     const { error } = await supabase.from("task_variants").update(patch).eq("id", id);
     if (error) toast.error(error.message);
@@ -674,6 +718,7 @@ function TaskEditor({
         </Button>
       </section>
 
+      <HabitSettings full={full} onChange={onChange} />
       {/* Variants */}
       <section className="mb-5">
         <h2 className="mb-3 flex items-center justify-between text-sm font-semibold uppercase text-muted-foreground">
@@ -770,87 +815,91 @@ function TaskEditor({
         )}
       </section>
 
-      {/* Schedule */}
-      <section className="mb-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase text-muted-foreground">
-          Routine schedule
-        </h2>
-        <div className="surface p-3">
-          <div className="grid grid-cols-7 gap-1.5">
-            {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => {
-              const vId = schedule[d];
-              const variant = variants.find((v) => v.id === vId);
-              const isOpen = activeDay === d;
-              return (
-                <div key={d} className="relative">
-                  <button
-                    type="button"
-                    onClick={(e) => toggleDayMenu(d, e.currentTarget)}
-                    className={`relative flex h-12 w-full flex-col items-center justify-center overflow-hidden rounded-lg border text-[10px] transition-all ${
-                      variant
-                        ? "border-border text-foreground"
-                        : isOpen
-                          ? "border-primary bg-card"
-                          : "border-border bg-card text-muted-foreground hover:border-primary/50"
-                    }`}
-                  >
-                    {variant && (
-                      <span
-                        aria-hidden
-                        className="absolute inset-0 opacity-50"
-                        style={{ backgroundColor: colorValue(color) }}
-                      />
-                    )}
-                    <span className="relative text-[10px] opacity-80">{d}</span>
-                    <span className="relative text-base font-bold leading-none">
-                      {variant ? glyphFor(variant.symbol) : "·"}
-                    </span>
-                  </button>
-                  {isOpen && dayMenuPosition && (
-                    <div
-                      className="surface fixed z-30 overflow-y-auto overscroll-contain p-1 shadow-lg animate-fade-up"
-                      style={dayMenuPosition}
+      {/* Generated schedules and legacy slots use their own editors. */}
+      {hasHabitRecurrence({ ...full, variants }) ? (
+        <HabitSchedulePreview full={{ ...full, variants }} />
+      ) : (
+        <section className="mb-5">
+          <h2 className="mb-3 text-sm font-semibold uppercase text-muted-foreground">
+            Routine schedule
+          </h2>
+          <div className="surface p-3">
+            <div className="grid grid-cols-7 gap-1.5">
+              {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => {
+                const vId = schedule[d];
+                const variant = variants.find((v) => v.id === vId);
+                const isOpen = activeDay === d;
+                return (
+                  <div key={d} className="relative">
+                    <button
+                      type="button"
+                      onClick={(e) => toggleDayMenu(d, e.currentTarget)}
+                      className={`relative flex h-12 w-full flex-col items-center justify-center overflow-hidden rounded-lg border text-[10px] transition-all ${
+                        variant
+                          ? "border-border text-foreground"
+                          : isOpen
+                            ? "border-primary bg-card"
+                            : "border-border bg-card text-muted-foreground hover:border-primary/50"
+                      }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => setDay(d, null)}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted"
-                      >
-                        <span className="inline-block h-4 w-4 rounded-full border border-dashed border-border" />
-                        none
-                      </button>
-                      {variants.map((v) => (
-                        <button
-                          key={v.id}
-                          type="button"
-                          onClick={() => setDay(d, v.id)}
-                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-muted"
-                        >
-                          <span
-                            className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white"
-                            style={{ backgroundColor: colorValue(color) }}
-                          >
-                            {glyphFor(v.symbol)}
-                          </span>
-                          <span className="truncate">{v.label}</span>
-                        </button>
-                      ))}
-                      {variants.length === 0 && (
-                        <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
-                          Add a variant first
-                        </p>
+                      {variant && (
+                        <span
+                          aria-hidden
+                          className="absolute inset-0 opacity-50"
+                          style={{ backgroundColor: colorValue(color) }}
+                        />
                       )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                      <span className="relative text-[10px] opacity-80">{d}</span>
+                      <span className="relative text-base font-bold leading-none">
+                        {variant ? glyphFor(variant.symbol) : "·"}
+                      </span>
+                    </button>
+                    {isOpen && dayMenuPosition && (
+                      <div
+                        className="surface fixed z-30 overflow-y-auto overscroll-contain p-1 shadow-lg animate-fade-up"
+                        style={dayMenuPosition}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setDay(d, null)}
+                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted"
+                        >
+                          <span className="inline-block h-4 w-4 rounded-full border border-dashed border-border" />
+                          none
+                        </button>
+                        {variants.map((v) => (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => setDay(d, v.id)}
+                            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-muted"
+                          >
+                            <span
+                              className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                              style={{ backgroundColor: colorValue(color) }}
+                            >
+                              {glyphFor(v.symbol)}
+                            </span>
+                            <span className="truncate">{v.label}</span>
+                          </button>
+                        ))}
+                        {variants.length === 0 && (
+                          <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                            Add a variant first
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-[11px] text-muted-foreground">
+              Tap a day to assign a variant or clear it.
+            </p>
           </div>
-          <p className="mt-3 text-[11px] text-muted-foreground">
-            Tap a day to assign a variant or clear it.
-          </p>
-        </div>
-      </section>
+        </section>
+      )}
 
       <Button
         variant="outline"
@@ -982,6 +1031,7 @@ function VariantEditor({
 
       {/* Steps */}
       <div className="mt-4">
+        <VariantSettings variant={variant} onUpdate={onUpdate} />
         <p className="mb-2 text-[11px] font-semibold uppercase text-muted-foreground">Sub-steps</p>
         <ul className="space-y-1.5">
           {steps.map((s, i) => (
