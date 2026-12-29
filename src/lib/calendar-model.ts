@@ -80,7 +80,14 @@ export function validateCalendarImageFile(file: {
   return null;
 }
 export type CalendarEvent = {
-  habit?: { taskId: string; originalDate: string; duration?: number | null; skipped?: boolean };
+  habit?: {
+    taskId: string;
+    originalDate: string;
+    duration?: number | null;
+    skipped?: boolean;
+    flowOrder?: number;
+    period?: string;
+  };
   id: string;
   user_id: string;
   calendar_id: string;
@@ -635,4 +642,46 @@ export function validateRepeatRule(rule: RepeatRule, start: string): string | nu
   if (rule.months?.some((m) => !Number.isInteger(m) || m < 1 || m > 12))
     return "selected months must be 1–12";
   return null;
+}
+
+export function calendarAgendaGroup(event: Occurrence): "multi-day" | "timed" | "flexible" {
+  return event.occurrence_date !== event.occurrence_end
+    ? "multi-day"
+    : event.start_time
+      ? "timed"
+      : "flexible";
+}
+/** Continuous events lead, followed by timed commitments and flexible entries. */
+export function compareCalendarAgenda(a: Occurrence, b: Occurrence): number {
+  return (
+    { "multi-day": 0, timed: 1, flexible: 2 }[calendarAgendaGroup(a)] -
+      { "multi-day": 0, timed: 1, flexible: 2 }[calendarAgendaGroup(b)] ||
+    (a.start_time?.slice(0, 5) ?? "").localeCompare(b.start_time?.slice(0, 5) ?? "") ||
+    (a.habit?.flowOrder ?? 0) - (b.habit?.flowOrder ?? 0) ||
+    a.title.localeCompare(b.title) ||
+    a.key.localeCompare(b.key)
+  );
+}
+/** Independent daily lists: neighboring entries never reserve empty rows in this day. */
+export function calendarDayLists(occurrences: Occurrence[], dates: string[]) {
+  return dates.map((date) => ({
+    date,
+    events: occurrences
+      .filter((event) => event.occurrence_date <= date && event.occurrence_end >= date)
+      .sort(compareCalendarAgenda),
+  }));
+}
+
+/** Connected multi-day bars above independent single-day stacks, with no duplicates. */
+export function calendarStripLayout(occurrences: Occurrence[], dates: string[]) {
+  return {
+    spanning: layoutSegments(
+      occurrences.filter((event) => calendarAgendaGroup(event) === "multi-day"),
+      dates,
+    ),
+    days: calendarDayLists(
+      occurrences.filter((event) => calendarAgendaGroup(event) !== "multi-day"),
+      dates,
+    ),
+  };
 }

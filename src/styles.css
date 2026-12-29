@@ -2205,3 +2205,52 @@
     order: 1;
   }
 }
+
+/* Each date packs its own list; only the tallest day determines the strip height. */
+.calendar-strip.calendar-strip-agenda {
+  min-height: 0;
+}
+.calendar-day-lists {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  align-items: start;
+  padding-top: 2px;
+}
+.calendar-day-stack {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-width: 0;
+  gap: 3px;
+}
+.calendar-day-stack > .calendar-entry {
+  align-self: stretch;
+  width: auto;
+  flex: none;
+  height: auto;
+  min-height: var(--calendar-entry-row-height);
+}
+.calendar-day-stack > .calendar-entry-with-poster {
+  height: var(--calendar-poster-row-height);
+}
+/* Monthly notes scroll within their calendar rows instead of making quiet weeks taller. */
+.calendar-month-notes {
+  position: relative;
+}
+.calendar-month-notes > div {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 0.5rem;
+}
+
+/* Only continuous events share lanes; the daily lists below remain independently packed. */
+.calendar-spanning-lanes {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  gap: 3px 0;
+  padding-block: 2px;
+}
+.calendar-spanning-lanes > .calendar-entry {
+  justify-self: stretch;
+}

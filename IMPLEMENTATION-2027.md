@@ -43,7 +43,7 @@ Live migration/import completion was not verified: browser attachment failed wit
 
 ## Validation
 
-Validation: all 100 tests pass, including recurrence, overrides, calendar synchronization, nutrition, RLS, seed idempotency, migration replay and navigation persistence. Type checking and production build pass. Lint has zero errors and four existing warnings (three Fast Refresh warnings and the existing variant editor dependency warning). The build emits the existing Node 20.18 version warning; use a supported Node release for deployment. Commands: `npm run test:2027`, existing calendar/image/photo/database suites, `npm run typecheck`, `npm run lint`, `npm run build`.
+Validation: all 111 tests pass, including recurrence, overrides, calendar synchronization, nutrition, RLS, seed idempotency, migration replay and navigation persistence. Type checking and production build pass. Lint has zero errors and four existing warnings (three Fast Refresh warnings and the existing variant editor dependency warning). The build emits the existing Node 20.18 version warning; use a supported Node release for deployment. Commands: `npm run test:2027`, existing calendar/image/photo/database suites, `npm run typecheck`, `npm run lint`, `npm run build`.
 
 ## Follow-up: imported routines and Today
 
@@ -72,3 +72,29 @@ Warm-up follow-up validation: all 100 tests pass; typecheck and production build
 - Calendar labels use 12-hour wall-clock times with hours and minutes only. Event and habit time editors trim database seconds for display and use minute steps. No database or seed changes are required.
 
 Compact-calendar validation: 44 calendar tests pass, including 12-hour formatting and minute-only input values. Typecheck and production build pass; lint has zero errors and the same four existing warnings.
+
+## Follow-up: independently packed calendar days
+
+- Overview, horizontal and weekly views now render independent daily lists instead of shared event lanes. Each day stacks from the top; the tallest day determines the row height. Removed fixed minimum strip/weekly-footer heights that added empty space.
+- One shared agenda comparator puts timed entries first, chronologically, then untimed events and flexible habits. The daily agenda uses the same ordering and group headings. This remains a list calendar, with no hourly grid or duration-sized time blocks.
+- Multi-day entries appear on each covered date with continuation arrows and retain their original occurrence identity, editing behavior, posters and credits. Header highlights/birthdays and notes remain intact.
+
+Agenda-layout validation: all 105 tests pass, including timed-first ordering, independent daily lists, and preserved multi-day occurrence identity. Typecheck and production build pass; lint has zero errors and the same four existing warnings. Monthly notes scroll within their assigned rows so they do not stretch quiet weeks.
+
+Width follow-up: daily-stack entries explicitly stretch across the day column (with their existing edge gutters), overriding the legacy start alignment that made short entries shrink to their text width. Independent heights remain unchanged.
+
+## Follow-up: connected multi-day bars
+
+- Multi-day events again render as one connected bar across their covered date columns, in a dedicated band above daily entries. Overlapping multi-day events use separate compact lanes; cross-week continuations retain their original occurrence identity and continuation arrows.
+- The lower daily lists contain only single-day entries, ordered timed-first, then flexible/all-day. Their full widths and independent heights are preserved. The daily agenda also puts multi-day events first.
+- A shared entry renderer preserves posters, credits, opening/editing behavior and date-range tooltips without duplicating a spanning event into daily cards. No persisted data changes are needed.
+
+Connected-bar validation: all 107 tests pass, including single spanning bars without duplicate daily cards and continuation across week boundaries. Typecheck and production build pass; lint has zero errors and the same four existing warnings.
+
+## Follow-up: natural routine sequencing
+
+- Added a shared qualitative flow for all 45 seeded routines. Morning prep precedes fitness; wash/body care follows; curriculum is later in the morning. Home/grocery/meal-prep tasks precede fine maintenance. Evening care/check-ins precede night reflection, reading and movie night. Lash/manicure removal variants move to evening.
+- Today now groups the ordered routine into morning, midday, flexible, evening and night. Timed routines appear in their actual day part instead of a separate block before morning prep; explicit times stay chronological within each period.
+- Calendar-visible flexible habits carry the same derived ordering, below continuous events and fixed-time appointments. No artificial start times, schedule changes, new records or re-seeding are required. Existing edited day parts and reorder indexes are respected; an untimed movie night stays last in its period.
+
+Routine-flow validation: all 111 tests pass, including complete library coverage, workout/body-reset/curriculum sequencing, movie-night placement, matching calendar order and explicit-time overrides. Typecheck and build pass; lint has zero errors and the same four existing warnings.

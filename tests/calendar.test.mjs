@@ -13,6 +13,10 @@ const compiled = ts
 const {
   expandEvents,
   layoutSegments,
+  calendarDayLists,
+  calendarStripLayout,
+  calendarAgendaGroup,
+  compareCalendarAgenda,
   monday,
   iso,
   notePeriod,
@@ -475,3 +479,123 @@ test(
     }
   },
 );
+
+test("daily agendas put timed entries in time order before every kind of untimed entry", () => {
+  const date = "2027-01-04";
+  const input = [
+    { ...base, id: "flex", title: "a flexible habit", habit: { taskId: "h", originalDate: date } },
+    { ...base, id: "afternoon", title: "afternoon", start_time: "14:30:00" },
+    { ...base, id: "all-day", title: "all day" },
+    { ...base, id: "fitness", title: "fitness", start_time: "07:30" },
+  ].map((e) => ({ ...e, start_date: date, end_date: date }));
+  const occurrences = expandEvents(input, date, date);
+  const [{ events }] = calendarDayLists(occurrences, [date]);
+  assert.deepEqual(
+    events.map((e) => e.id),
+    ["fitness", "afternoon", "flex", "all-day"],
+  );
+  assert.deepEqual(
+    [...occurrences].sort(compareCalendarAgenda).map((e) => e.id),
+    events.map((e) => e.id),
+  );
+});
+test("a busy or poster-filled day leaves neighboring daily lists packed independently", () => {
+  const from = "2027-01-04",
+    to = "2027-01-05";
+  const input = [
+    { ...base, id: "poster", start_date: from, end_date: from, images: [{ id: "poster" }] },
+    { ...base, id: "monday", start_date: from, end_date: from },
+    { ...base, id: "tuesday", start_date: to, end_date: to, start_time: "09:00" },
+  ];
+  const occurrences = expandEvents(input, from, to),
+    snapshot = structuredClone(occurrences);
+  const days = calendarDayLists(occurrences, [from, to, "2027-01-06"]);
+  assert.equal(days[0].events.length, 2);
+  assert.deepEqual(
+    days[1].events.map((e) => e.id),
+    ["tuesday"],
+  );
+  assert.deepEqual(days[2].events, []);
+  assert.deepEqual(occurrences, snapshot);
+});
+test("multi-day daily entries keep one original occurrence identity and inclusive dates", () => {
+  const occurrence = expandEvents(
+    [{ ...base, id: "trip", start_date: "2027-01-03", end_date: "2027-01-05" }],
+    "2027-01-04",
+    "2027-01-06",
+  );
+  const days = calendarDayLists(occurrence, ["2027-01-04", "2027-01-05", "2027-01-06"]);
+  assert.equal(days[0].events[0], occurrence[0]);
+  assert.equal(days[1].events[0].key, occurrence[0].key);
+  assert.deepEqual(days[2].events, []);
+});
+
+test("continuous events form one connected top bar and never duplicate into daily lists", () => {
+  const dates = [
+    "2027-01-04",
+    "2027-01-05",
+    "2027-01-06",
+    "2027-01-07",
+    "2027-01-08",
+    "2027-01-09",
+    "2027-01-10",
+  ];
+  const input = [
+    { ...base, id: "market", title: "two-day market", start_date: dates[2], end_date: dates[3] },
+    {
+      ...base,
+      id: "fitness",
+      title: "fitness",
+      start_date: dates[2],
+      end_date: dates[2],
+      start_time: "07:30",
+    },
+    { ...base, id: "flex", title: "flexible", start_date: dates[2], end_date: dates[2] },
+  ];
+  const occurrences = expandEvents(input, dates[0], dates.at(-1));
+  const { spanning, days } = calendarStripLayout(occurrences, dates);
+  assert.equal(spanning.length, 1);
+  assert.equal(spanning[0].event.id, "market");
+  assert.equal(spanning[0].start, 2);
+  assert.equal(spanning[0].end, 3);
+  assert.deepEqual(
+    days[2].events.map((e) => e.id),
+    ["fitness", "flex"],
+  );
+  assert.deepEqual(days[3].events, []);
+  assert.deepEqual(
+    [...occurrences].sort(compareCalendarAgenda).map((e) => e.id),
+    ["market", "fitness", "flex"],
+  );
+});
+test("connected bars continue across week boundaries with their original event identity", () => {
+  const occurrences = expandEvents(
+    [{ ...base, id: "festival", start_date: "2027-01-10", end_date: "2027-01-12" }],
+    "2027-01-04",
+    "2027-01-17",
+  );
+  const first = calendarStripLayout(occurrences, [
+    "2027-01-04",
+    "2027-01-05",
+    "2027-01-06",
+    "2027-01-07",
+    "2027-01-08",
+    "2027-01-09",
+    "2027-01-10",
+  ]);
+  const next = calendarStripLayout(occurrences, [
+    "2027-01-11",
+    "2027-01-12",
+    "2027-01-13",
+    "2027-01-14",
+    "2027-01-15",
+    "2027-01-16",
+    "2027-01-17",
+  ]);
+  assert.equal(first.spanning[0].start, 6);
+  assert.equal(first.spanning[0].end, 6);
+  assert.equal(next.spanning[0].start, 0);
+  assert.equal(next.spanning[0].end, 1);
+  assert.equal(first.spanning[0].event, next.spanning[0].event);
+  assert.ok(next.days.every((day) => day.events.length === 0));
+});

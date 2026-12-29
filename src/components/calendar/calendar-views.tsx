@@ -20,7 +20,9 @@ import {
   calendarDayHighlights,
   isBirthdayMarker,
   birthdayName,
-  layoutSegments,
+  calendarStripLayout,
+  calendarAgendaGroup,
+  compareCalendarAgenda,
   monday,
   type CalendarCategory,
   type Occurrence,
@@ -59,6 +61,54 @@ function highlightGradient(colors: string[], tint: number) {
     )
     .join(", ")})`;
 }
+function StripEntry({
+  event,
+  calendars,
+  onEvent,
+  from,
+  to,
+  style,
+}: {
+  event: Occurrence;
+  calendars: CalendarCategory[];
+  onEvent: (event: Occurrence) => void;
+  from: string;
+  to: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <div
+      className={`calendar-entry ${event.images?.length ? "calendar-entry-with-poster" : ""}`}
+      style={{ ...eventStyle(event, calendars), ...style }}
+    >
+      <button
+        type="button"
+        className="calendar-entry-open"
+        onClick={() => onEvent(event)}
+        title={`${event.title}${event.start_time ? ` · ${formatCalendarTime(event.start_time)}` : ""}${event.occurrence_date !== event.occurrence_end ? ` · ${event.occurrence_date} – ${event.occurrence_end}` : ""}`}
+      >
+        {event.images?.[0] && (
+          <span className="calendar-entry-poster-frame">
+            <CalendarPoster image={event.images[0]} showCredit={false} />
+          </span>
+        )}
+        <span className="calendar-entry-title">
+          {event.occurrence_date < from && "‹ "}
+          {event.start_time &&
+            event.occurrence_date >= from &&
+            `${formatCalendarTime(event.start_time)} `}
+          {event.title}
+          {event.occurrence_end > to && " ›"}
+          {(event.images?.length ?? 0) > 1 && (
+            <span className="calendar-image-count"> +{event.images!.length - 1}</span>
+          )}
+        </span>
+      </button>
+      {event.images?.[0] && <CalendarMediaCredit image={event.images[0]} />}
+    </div>
+  );
+}
+
 export function DateStrip({
   dates,
   occurrences,
@@ -75,20 +125,21 @@ export function DateStrip({
   compact?: boolean;
   columns?: number;
 }) {
-  const segments = layoutSegments(
+  const { days, spanning } = calendarStripLayout(
     occurrences.filter((event) => calendarEventDisplay(event, calendars) === "event"),
     dates,
   );
   const highlights = dates.map((date) => calendarDayHighlights(date, occurrences, calendars));
-  const laneCount = Math.max(2, ...segments.map((segment) => segment.lane + 1));
-  const laneHeights = Array.from({ length: laneCount }, (_, lane) =>
-    segments.some((segment) => segment.lane === lane && segment.event.images?.length)
-      ? "var(--calendar-poster-row-height)"
-      : "var(--calendar-entry-row-height)",
+  const spanningRows = Array.from(
+    { length: Math.max(0, ...spanning.map((s) => s.lane + 1)) },
+    (_, lane) =>
+      spanning.some((s) => s.lane === lane && s.event.images?.length)
+        ? "var(--calendar-poster-row-height)"
+        : "var(--calendar-entry-row-height)",
   ).join(" ");
   return (
     <div
-      className={`calendar-strip ${compact ? "calendar-strip-compact" : ""}`}
+      className={`calendar-strip calendar-strip-agenda ${compact ? "calendar-strip-compact" : ""}`}
       style={{ "--days": columns ?? dates.length } as CSSProperties}
     >
       <div className="calendar-day-backgrounds" aria-hidden="true">
@@ -163,44 +214,38 @@ export function DateStrip({
           );
         })}
       </div>
-      <div
-        className="calendar-event-lanes"
-        style={{
-          gridTemplateRows: laneHeights,
-        }}
-      >
-        {segments.map(({ event, start, end, lane }) => (
-          <div
-            key={event.key}
-            className={`calendar-entry ${event.images?.length ? "calendar-entry-with-poster" : ""}`}
-            style={{
-              ...eventStyle(event, calendars),
-              gridColumn: `${start + 1} / ${end + 2}`,
-              gridRow: lane + 1,
-            }}
-          >
-            <button
-              type="button"
-              className="calendar-entry-open"
-              onClick={() => onEvent(event)}
-              title={`${event.title}${event.start_time ? ` · ${formatCalendarTime(event.start_time)}` : ""}`}
-            >
-              {event.images?.[0] && (
-                <span className="calendar-entry-poster-frame">
-                  <CalendarPoster image={event.images[0]} showCredit={false} />
-                </span>
-              )}
-              <span className="calendar-entry-title">
-                {event.occurrence_date < dates[0] && "‹ "}
-                {event.start_time && `${formatCalendarTime(event.start_time)} `}
-                {event.title}
-                {event.occurrence_end > dates.at(-1)! && " ›"}
-                {(event.images?.length ?? 0) > 1 && (
-                  <span className="calendar-image-count"> +{event.images!.length - 1}</span>
-                )}
-              </span>
-            </button>
-            {event.images?.[0] && <CalendarMediaCredit image={event.images[0]} />}
+      {!!spanning.length && (
+        <div
+          className="calendar-spanning-lanes"
+          aria-label="multi-day events"
+          style={{ gridTemplateRows: spanningRows }}
+        >
+          {spanning.map(({ event, start, end, lane }) => (
+            <StripEntry
+              key={event.key}
+              event={event}
+              calendars={calendars}
+              onEvent={onEvent}
+              from={dates[0]}
+              to={dates.at(-1)!}
+              style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 1 }}
+            />
+          ))}
+        </div>
+      )}
+      <div className="calendar-day-lists">
+        {days.map(({ date, events }) => (
+          <div key={date} className="calendar-day-stack" aria-label={`entries for ${date}`}>
+            {events.map((event) => (
+              <StripEntry
+                key={event.key}
+                event={event}
+                calendars={calendars}
+                onEvent={onEvent}
+                from={date}
+                to={date}
+              />
+            ))}
           </div>
         ))}
       </div>
@@ -367,7 +412,7 @@ export function WeekView(props: ViewProps & { onAdd: (date: string) => void }) {
           {dates.map((date) => (
             <section
               key={date}
-              className="min-h-52 p-2"
+              className="p-2"
               style={{
                 backgroundImage: highlightGradient(
                   calendarDayHighlights(date, props.occurrences, props.calendars).backgroundColors,
@@ -402,12 +447,7 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
   const date = iso(props.date);
   const events = props.occurrences
     .filter((e) => e.occurrence_date <= date && e.occurrence_end >= date)
-    .sort(
-      (a, b) =>
-        Number(!!a.habit && !a.start_time) - Number(!!b.habit && !b.start_time) ||
-        (a.start_time ?? "").localeCompare(b.start_time ?? "") ||
-        a.title.localeCompare(b.title),
-    );
+    .sort(compareCalendarAgenda);
   return (
     <section
       className="calendar-day-view surface p-5 sm:p-6"
@@ -444,12 +484,13 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
         {events.map((event, index) => (
           <div key={event.key}>
             {(index === 0 ||
-              (!!event.habit && !event.start_time) !==
-                (!!events[index - 1].habit && !events[index - 1].start_time)) && (
+              calendarAgendaGroup(event) !== calendarAgendaGroup(events[index - 1])) && (
               <h3 className="mb-2 mt-4 text-xs text-muted-foreground">
-                {event.habit && !event.start_time
-                  ? "🌷 flexible routines"
-                  : "🗓️ scheduled & all-day"}
+                {calendarAgendaGroup(event) === "multi-day"
+                  ? "🗓️ multi-day events"
+                  : event.start_time
+                    ? "🕘 timed entries"
+                    : "🌷 flexible & all-day"}
               </h3>
             )}
             <div className="calendar-agenda-entry" style={eventStyle(event, props.calendars)}>
@@ -458,7 +499,7 @@ export function DayView(props: ViewProps & { onAdd: (date: string) => void }) {
                 className="calendar-agenda-open"
                 onClick={() => props.onEvent(event)}
               >
-                <span className="w-16 shrink-0 text-xs font-semibold">
+                <span className="w-20 shrink-0 text-xs font-semibold">
                   {formatCalendarTime(event.start_time) || (event.habit ? "flexible" : "All day")}
                   {event.end_time && (
                     <span className="mt-1 block text-muted-foreground">

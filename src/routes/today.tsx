@@ -1,3 +1,10 @@
+import {
+  HABIT_PERIODS,
+  HABIT_PERIOD_LABELS,
+  habitFlow,
+  orderHabitOccurrences,
+  type HabitPeriod,
+} from "@/lib/habit-flow";
 import { habitScheduleStart, isWarmupDate } from "@/lib/habit-model";
 import {
   habitOnDate,
@@ -48,7 +55,7 @@ type TodayTask = {
   occurrence: HabitOccurrence;
 };
 
-type TimeFilter = "all" | "am" | "any" | "pm" | "other" | "scheduled";
+type TimeFilter = "all" | HabitPeriod;
 
 export const Route = createFileRoute("/today")({
   head: () => ({
@@ -158,7 +165,7 @@ function TodayPage() {
 
   const todaysTasks = useMemo(() => {
     if (!routine) return [];
-    return routine.flatMap((ft): TodayTask[] => {
+    const tasks = routine.flatMap((ft): TodayTask[] => {
       const occurrence = habitOnDate(
         ft,
         viewDateStr,
@@ -184,36 +191,27 @@ function TodayPage() {
         };
       return [{ task: ft.task, variant: occurrence.variant, completion, occurrence }];
     });
+    const positions = new Map(
+      orderHabitOccurrences(tasks.map((t) => t.occurrence)).map((o, index) => [o.key, index]),
+    );
+    return tasks.sort(
+      (a, b) => positions.get(a.occurrence.key)! - positions.get(b.occurrence.key)!,
+    );
   }, [routine, completions, viewDateStr, scheduleStart, user]);
 
-  const amTasks = todaysTasks.filter((t) => t.task.time_of_day === "am" && !t.occurrence.startTime);
-  const pmTasks = todaysTasks.filter((t) => t.task.time_of_day === "pm" && !t.occurrence.startTime);
-  const anyTasks = todaysTasks.filter(
-    (t) => t.task.time_of_day === "any" && !t.occurrence.startTime,
-  );
-  const otherTasks = todaysTasks.filter(
-    (t) => t.task.time_of_day === "other" && !t.occurrence.startTime,
-  );
-  const scheduledTasks = todaysTasks.filter((t) => !!t.occurrence.startTime);
-  const unfinishedCounts = {
-    scheduled: countUnfinished(scheduledTasks),
-    am: countUnfinished(amTasks),
-    any: countUnfinished(anyTasks),
-    pm: countUnfinished(pmTasks),
-    other: countUnfinished(otherTasks),
-  };
-  const visibleTaskCount =
-    timeFilter === "scheduled"
-      ? scheduledTasks.length
-      : timeFilter === "all"
-        ? todaysTasks.length
-        : timeFilter === "am"
-          ? amTasks.length
-          : timeFilter === "any"
-            ? anyTasks.length
-            : timeFilter === "pm"
-              ? pmTasks.length
-              : otherTasks.length;
+  const groups = Object.fromEntries(
+    HABIT_PERIODS.map((period) => [
+      period,
+      todaysTasks.filter((t) => habitFlow(t.occurrence).period === period),
+    ]),
+  ) as Record<HabitPeriod, TodayTask[]>;
+  const counts = Object.fromEntries(
+    HABIT_PERIODS.map((period) => [period, groups[period].length]),
+  ) as Record<HabitPeriod, number>;
+  const unfinishedCounts = Object.fromEntries(
+    HABIT_PERIODS.map((period) => [period, countUnfinished(groups[period])]),
+  ) as Record<HabitPeriod, number>;
+  const visibleTaskCount = timeFilter === "all" ? todaysTasks.length : groups[timeFilter].length;
 
   async function saveCompletionState({
     taskId,
@@ -551,13 +549,7 @@ function TodayPage() {
           setTimeFilter((current) => (current === next && next !== "all" ? "all" : next));
           setOpenTask(null);
         }}
-        counts={{
-          scheduled: scheduledTasks.length,
-          am: amTasks.length,
-          any: anyTasks.length,
-          pm: pmTasks.length,
-          other: otherTasks.length,
-        }}
+        counts={counts}
         unfinishedCounts={unfinishedCounts}
       />
 
@@ -570,85 +562,32 @@ function TodayPage() {
         />
       ) : (
         <>
-          {(timeFilter === "all" || timeFilter === "scheduled") && (
-            <Section
-              icon={<CalendarDays className="h-4 w-4" />}
-              title="🗓️ scheduled"
-              tasks={scheduledTasks}
-              openTask={openTask}
-              setOpenTask={setOpenTask}
-              onToggle={toggleStep}
-              onToggleTaskDone={toggleTaskDone}
-              onSkipStep={toggleSkipStep}
-              onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
-              intensity={intensity}
-              onEditOccurrence={setEditOccurrence}
-              disabled={isFuture}
-            />
-          )}
-          {(timeFilter === "all" || timeFilter === "am") && (
-            <Section
-              icon={<Sun className="h-4 w-4" />}
-              title="Morning"
-              tasks={amTasks}
-              openTask={openTask}
-              setOpenTask={setOpenTask}
-              onToggle={toggleStep}
-              onToggleTaskDone={toggleTaskDone}
-              onSkipStep={toggleSkipStep}
-              onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
-              intensity={intensity}
-              onEditOccurrence={setEditOccurrence}
-              disabled={isFuture}
-            />
-          )}
-          {(timeFilter === "all" || timeFilter === "any") && (
-            <Section
-              icon={<Sparkles className="h-4 w-4" />}
-              title="🌷 flexible"
-              tasks={anyTasks}
-              openTask={openTask}
-              setOpenTask={setOpenTask}
-              onToggle={toggleStep}
-              onToggleTaskDone={toggleTaskDone}
-              onSkipStep={toggleSkipStep}
-              onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
-              intensity={intensity}
-              onEditOccurrence={setEditOccurrence}
-              disabled={isFuture}
-            />
-          )}
-          {(timeFilter === "all" || timeFilter === "pm") && (
-            <Section
-              icon={<Moon className="h-4 w-4" />}
-              title="Evening"
-              tasks={pmTasks}
-              openTask={openTask}
-              setOpenTask={setOpenTask}
-              onToggle={toggleStep}
-              onToggleTaskDone={toggleTaskDone}
-              onSkipStep={toggleSkipStep}
-              onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
-              intensity={intensity}
-              onEditOccurrence={setEditOccurrence}
-              disabled={isFuture}
-            />
-          )}
-          {(timeFilter === "all" || timeFilter === "other") && (
-            <Section
-              icon={<CircleDashed className="h-4 w-4" />}
-              title="🌤️ midday"
-              tasks={otherTasks}
-              openTask={openTask}
-              setOpenTask={setOpenTask}
-              onToggle={toggleStep}
-              onToggleTaskDone={toggleTaskDone}
-              onSkipStep={toggleSkipStep}
-              onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
-              intensity={intensity}
-              onEditOccurrence={setEditOccurrence}
-              disabled={isFuture}
-            />
+          {HABIT_PERIODS.filter((period) => timeFilter === "all" || timeFilter === period).map(
+            (period) => (
+              <Section
+                key={period}
+                icon={
+                  period === "morning" || period === "midday" ? (
+                    <Sun className="h-4 w-4" />
+                  ) : period === "flexible" ? (
+                    <Sparkles className="h-4 w-4" />
+                  ) : (
+                    <Moon className="h-4 w-4" />
+                  )
+                }
+                title={HABIT_PERIOD_LABELS[period]}
+                tasks={groups[period]}
+                openTask={openTask}
+                setOpenTask={setOpenTask}
+                onToggle={toggleStep}
+                onToggleTaskDone={toggleTaskDone}
+                onSkipStep={toggleSkipStep}
+                onOpenDetails={(taskId) => navigate({ to: "/habit/$taskId", params: { taskId } })}
+                intensity={intensity}
+                onEditOccurrence={setEditOccurrence}
+                disabled={isFuture}
+              />
+            ),
           )}
         </>
       )}
@@ -754,13 +693,18 @@ function TimeStrip({
   unfinishedCounts: Record<Exclude<TimeFilter, "all">, number>;
   onSelect: (filter: TimeFilter) => void;
 }) {
-  const items = [
-    { key: "scheduled", label: "scheduled", icon: <CalendarDays className="h-[18px] w-[18px]" /> },
-    { key: "am", label: "Morning", icon: <Sun className="h-[18px] w-[18px]" /> },
-    { key: "any", label: "Anytime", icon: <Sparkles className="h-[18px] w-[18px]" /> },
-    { key: "pm", label: "Evening", icon: <Moon className="h-[18px] w-[18px]" /> },
-    { key: "other", label: "Other", icon: <CircleDashed className="h-[18px] w-[18px]" /> },
-  ] as const;
+  const items = HABIT_PERIODS.map((key) => ({
+    key,
+    label: HABIT_PERIOD_LABELS[key],
+    icon:
+      key === "morning" || key === "midday" ? (
+        <Sun className="h-[18px] w-[18px]" />
+      ) : key === "flexible" ? (
+        <Sparkles className="h-[18px] w-[18px]" />
+      ) : (
+        <Moon className="h-[18px] w-[18px]" />
+      ),
+  }));
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
 
   return (
@@ -863,21 +807,7 @@ function cleanStepList(value: unknown, allSteps: string[]) {
 }
 
 function timeFilterLabel(filter: TimeFilter) {
-  switch (filter) {
-    case "scheduled":
-      return "scheduled";
-    case "am":
-      return "Morning";
-    case "any":
-      return "Anytime";
-    case "pm":
-      return "Evening";
-    case "other":
-      return "Other";
-    case "all":
-    default:
-      return "All";
-  }
+  return filter === "all" ? "all" : HABIT_PERIOD_LABELS[filter];
 }
 
 function isMissingSkippedColumnError(error: {

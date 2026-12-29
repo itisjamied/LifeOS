@@ -58,6 +58,7 @@ export const Route = createFileRoute("/manage")({
 const TIME_OPTIONS: { value: string; label: string; icon: React.ReactNode }[] = [
   { value: "am", label: "Morning", icon: <Sun className="h-3.5 w-3.5" /> },
   { value: "pm", label: "Evening", icon: <Moon className="h-3.5 w-3.5" /> },
+  { value: "night", label: "Night", icon: <Moon className="h-3.5 w-3.5" /> },
   { value: "any", label: "Anytime", icon: <Sparkles className="h-3.5 w-3.5" /> },
   { value: "other", label: "Other", icon: <CircleDashed className="h-3.5 w-3.5" /> },
 ];
@@ -75,7 +76,7 @@ function ManagePage() {
   const navigate = useNavigate();
   const [routine, setRoutine] = useState<FullTask[] | null>(null);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "am" | "pm" | "any" | "other">("all");
+  const [filter, setFilter] = useState<"all" | "am" | "pm" | "night" | "any" | "other">("all");
   const [showRetired, setShowRetired] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [draftOrder, setDraftOrder] = useState<FullTask[] | null>(null);
@@ -209,6 +210,7 @@ function ManagePage() {
                 { v: "am", label: "Morning" },
                 { v: "any", label: "Anytime" },
                 { v: "pm", label: "Evening" },
+                { v: "night", label: "Night" },
                 { v: "other", label: "Other" },
               ] as const
             ).map((f) => (

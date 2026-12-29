@@ -1,3 +1,4 @@
+import { habitFlow } from "./habit-flow";
 import { addDays, parseISO } from "date-fns";
 import type { CalendarEvent, Occurrence } from "./calendar-model";
 import type { FullTask, CompletionRow } from "./routine-data";
@@ -36,6 +37,8 @@ export function habitCalendarOccurrences(
         source: "habit",
         import_key: null,
         habit: {
+          flowOrder: habitFlow(o).sequence,
+          period: habitFlow(o).period,
           taskId: ft.task.id,
           originalDate: o.originalDate,
           duration: o.duration,
